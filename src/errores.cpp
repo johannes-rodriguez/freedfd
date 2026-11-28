@@ -1,5 +1,5 @@
 /*
-  FreeDFD: Editor e intérprete de diagramas de flujo.
+  FreeDFD: Editor e intÃ©rprete de diagramas de flujo.
   Copyright (C) 1997-2006
   http://freedfd.freaks-unidos.net/
 
@@ -51,7 +51,7 @@ void BuzonDeErrores::Vacear ()
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-// TODO: ¿El último parámetro no sirve para algo? Si no, eliminarlo.
+// TODO: Â¿El Ãºltimo parÃ¡metro no sirve para algo? Si no, eliminarlo.
 
 void
 BuzonDeErrores::IntroducirError (const char *msg, TipoError UnError)
@@ -144,8 +144,8 @@ BuzonDeErrores::Error (TipoError UnError)
 //      * -- Quitar los dos puntos iniciales en los mensajes 
 //      * -- Mejorar los mensajes 
 //      * -- Usar o quitar el punto final en todos
-//      * -- Usar 'no válido' en lugar de 'ilegal'. En los estándares GNU
-//           se especifica que el uso de 'ilegal' debe ser sólo para leyes.
+//      * -- Usar 'no vÃ¡lido' en lugar de 'ilegal'. En los estÃ¡ndares GNU
+//           se especifica que el uso de 'ilegal' debe ser sÃ³lo para leyes.
 //           ilegal para cosas que tienen que ver con leyes.
 
   switch (UnError)

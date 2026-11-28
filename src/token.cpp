@@ -19,8 +19,8 @@ Token::~Token ()
 Token::Token (const Token & UnToken)
 {
 
-  // Depuraci髇, para buscar tokens reservados pero no liberados.
-  // Al terminar una evaluaci髇, el n鷐ero de tokens debe ser conocido.
+  // Depuraci贸n, para buscar tokens reservados pero no liberados.
+  // Al terminar una evaluaci贸n, el n煤mero de tokens debe ser conocido.
   ++ContadorToken;
 
   TipoD = UnToken.TipoD;
@@ -47,7 +47,7 @@ Token::Token (bool ValorLogico, TipoToken UnTipoToken,
 Token::Token (long double ValorReal, TipoToken UnTipoToken,
               TipoAlmacenamiento UnTipoAlmacenamiento)
 {
-  ++ContadorToken;              //Depuraci髇
+  ++ContadorToken;              //Depuraci贸n
   DatoReal = ValorReal;
   TipoT = UnTipoToken;
   Almacenamiento = UnTipoAlmacenamiento;
@@ -59,7 +59,7 @@ Token::Token (const char *ValorStr, TipoToken UnTipoToken,
               AlcanceOperador UnAlcance)
 {
 
-  ++ContadorToken;              //Depuraci髇
+  ++ContadorToken;              //Depuraci贸n
   TipoT = UnTipoToken;
   Almacenamiento = UnTipoAlmacenamiento;
   TipoD = STRING;

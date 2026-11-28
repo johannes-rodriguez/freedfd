@@ -13,7 +13,7 @@ Tabla::Tabla ()
 Variable *
 Tabla::Buscar (const char *Id)
 {
-  /* TODO: hacer que sea m·s r·pido con hashing */
+  /* TODO: hacer que sea m√°s r√°pido con hashing */
   Variable *Aux = Inicio;
   while (Aux)
     {

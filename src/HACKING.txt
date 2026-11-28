@@ -1,22 +1,22 @@
 
 El archivo TODO tiene un listado de cosas pendientes por hacer.
 
-* No usemos la Standard Template Library (¿Qué opinan?)
+* No usemos la Standard Template Library (Â¿QuÃ© opinan?)
 
-  Es muy buena idea el estándar, pero cambia mucho. Tratemos de escribir
-  código muy simple que no dependa de librerías que cambian con el
+  Es muy buena idea el estÃ¡ndar, pero cambia mucho. Tratemos de escribir
+  cÃ³digo muy simple que no dependa de librerÃ­as que cambian con el
   tiempo.
 
-  TODO: ¿Qué opinan? Creo que usar la STL puede ser bueno para
-  hacer el código más pequeño, y ganar funcionalidades como la de
-  implementar las matrices dispersas en función de <map>.
-  (Se podría pensar en tener otro código para las matrices dispersas).
+  TODO: Â¿QuÃ© opinan? Creo que usar la STL puede ser bueno para
+  hacer el cÃ³digo mÃ¡s pequeÃ±o, y ganar funcionalidades como la de
+  implementar las matrices dispersas en funciÃ³n de <map>.
+  (Se podrÃ­a pensar en tener otro cÃ³digo para las matrices dispersas).
 
-* No use TABs dentro del código. Esta es una guerra religiosa, y la gente
-  nunca se podrá de acuerdo al respecto.
+* No use TABs dentro del cÃ³digo. Esta es una guerra religiosa, y la gente
+  nunca se podrÃ¡ de acuerdo al respecto.
 
 * Trate de minimizar el uso de comentarios. Si siente la necesidad
-  de escribirlos, ¿No será porque su código es difícil de leer? Si no
+  de escribirlos, Â¿No serÃ¡ porque su cÃ³digo es difÃ­cil de leer? Si no
   es el caso, por favor poner el comentario :-)
 
 * Use nombres de archivos con guiones, y no con subrayados.
@@ -26,13 +26,13 @@ El archivo TODO tiene un listado de cosas pendientes por hacer.
   funciones que usen malloc. Si necesita usar una, defina una equivalente en
   dfd-wrappers.cpp.
 
-* Encontratá código como "Imprime("No Entiendoooo 124332");
+* EncontratÃ¡ cÃ³digo como "Imprime("No Entiendoooo 124332");
   La idea es usar assert.h para que el programa se muera si
-  ocurre una excepción. Este código deberia ser reemplazado con
+  ocurre una excepciÃ³n. Este cÃ³digo deberia ser reemplazado con
   llamadas a assert(0); (assert se define en assert.h).
 
-* La parte del objeto asignación hay que pensarla de nuevo. Está
-  muy enredada. Tal vez la asignación debería ser parte del evaluador
+* La parte del objeto asignaciÃ³n hay que pensarla de nuevo. EstÃ¡
+  muy enredada. Tal vez la asignaciÃ³n deberÃ­a ser parte del evaluador
   de expresiones.
 
 Se reciben sugerencias y comentarios.

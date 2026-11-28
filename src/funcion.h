@@ -3,7 +3,7 @@
 
  // Generado con:
  // cat funcion.cpp | perl -nwe 'if (/\w+\s*\(\s*Token\s*\*/){chomp; print "void $_;\n"}' > funcion.h
- // y algo de edición manual.
+ // y algo de ediciÃ³n manual.
 
 void MenosUnitario (Token ** Pila);
 void Seno (Token ** Pila);

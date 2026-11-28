@@ -1,33 +1,33 @@
 /*
-    FreeDFD: Editor e intÈrprete de diagramas de flujo.
+    FreeDFD: Editor e int√©rprete de diagramas de flujo.
     Copyright (C) 1997-2006
 
     Nelson Castillo Izquierdo <arhuaco@freaks-unidos.net>
     Eduardo Daza Castillo <eduardodazacastillo@gmail.com>
-    Fabi·n C·rdenas Varela <f_cardenas@yahoo.com>
+    Fabi√°n C√°rdenas Varela <f_cardenas@yahoo.com>
                
     **********
 
-    Necesitamos ayuda para terminar la nueva versiÛn, que funcionar· dentro
-    de GNU/Linux y dentro de Windows, y que incluir· m˙ltiples mejoras.
-    VisÌtenos en:
+    Necesitamos ayuda para terminar la nueva versi√≥n, que funcionar√° dentro
+    de GNU/Linux y dentro de Windows, y que incluir√° m√∫ltiples mejoras.
+    Vis√≠tenos en:
 
     http://freedfd.freaks-unidos.net
 
- EspaÒol:
+ Espa√±ol:
 
     Este programa es software libre. Puede redistribuirlo y/o modificarlo
-    bajo los tÈrminos de la Licencia P˙blica General de GNU seg˙n es
-    publicada por la Free Software Foundation, bien de la versiÛn 2 de dicha
-    Licencia o bien (seg˙n su elecciÛn) de cualquier versiÛn posterior.
+    bajo los t√©rminos de la Licencia P√∫blica General de GNU seg√∫n es
+    publicada por la Free Software Foundation, bien de la versi√≥n 2 de dicha
+    Licencia o bien (seg√∫n su elecci√≥n) de cualquier versi√≥n posterior.
 
-    Este programa se distribuye con la esperanza de que sea ˙til, pero SIN
-    NINGUNA GARANTÕA, incluso sin la garantÌa MERCANTIL implÌcita o sin
-    garantizar la CONVENIENCIA PARA UN PROP”SITO PARTICULAR. VÈase la
-    Licencia P˙blica General de GNU para m·s detalles.
+    Este programa se distribuye con la esperanza de que sea √∫til, pero SIN
+    NINGUNA GARANT√çA, incluso sin la garant√≠a MERCANTIL impl√≠cita o sin
+    garantizar la CONVENIENCIA PARA UN PROP√ìSITO PARTICULAR. V√©ase la
+    Licencia P√∫blica General de GNU para m√°s detalles.
 
-    DeberÌa haber recibido una copia de la Licencia P˙blica General junto
-    con este programa. Si no ha sido asÌ, escriba a la Free Software
+    Deber√≠a haber recibido una copia de la Licencia P√∫blica General junto
+    con este programa. Si no ha sido as√≠, escriba a la Free Software
     Foundation, Inc., en 675 Mass Ave, Cambridge, MA 02139, EEUU.
 
  English:
@@ -71,7 +71,7 @@
  inline int EsLetra (char Caracter){
 	Caracter=(char)toupper(Caracter);
 	return (Caracter>='A' && Caracter<='Z')
-			  ||EstaEn(Caracter,"Á«„‚ÍıÙ√¬ ’‘Ò—¸·ÈÌÛ˙¡…Õ”⁄‡¿");
+			  ||EstaEn(Caracter,"√ß√á√£√¢√™√µ√¥√É√Ç√ä√ï√î√±√ë√º√°√©√≠√≥√∫√Å√â√ç√ì√ö√†√Ä");
  }
  inline int EsDigito(char Caracter){
 	return (Caracter>='0')&&(Caracter<='9');
@@ -83,7 +83,7 @@
 
 
 
- // Rutina que de acuerdo a sus parametros crea un Token y lo aÒade a la
+ // Rutina que de acuerdo a sus parametros crea un Token y lo a√±ade a la
  // lista controlada con *Inicio y *Ultimo, los dos primeros parametros.
 
  void Insertar ( Token **Inicio, Token **Ultimo, bool ValorLogico,
@@ -553,7 +553,7 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-// PreprocesarExpresiÛn : Esta funciÛn realiza una segunda pasada sobre
+// PreprocesarExpresi√≥n : Esta funci√≥n realiza una segunda pasada sobre
 // la lista de Token's para encontrar errores que no fueron detectados en
 // la primera etapa, incluir el operador de acceso de arrays y cambiar
 // el alcance de los operadores mixtos ( +, - )
@@ -760,7 +760,7 @@
 	  Actual= Actual->GetSig();
 	}
 
-	//AquÌ se comprueba el correcto uso de la coma (,)
+	//Aqu√≠ se comprueba el correcto uso de la coma (,)
 	int Tope= 0;
 	bool *PilaParentesis= new bool[ NumeroDeParentesisAbiertos + 2 ];
 	PilaParentesis[0]= false;
@@ -793,7 +793,7 @@
 
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-// InsertarDeUltimo : Esta funciÛn inserta un nodo al final de una lista
+// InsertarDeUltimo : Esta funci√≥n inserta un nodo al final de una lista
 // simplemente ligada.
 // Al comenzar a insertar Inicio debe valer 0 y Ultimo tambien.
 
@@ -809,7 +809,7 @@
 
  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-// Apila,Desapila : Estas funciones se utilizan en la evaluaciÛn de
+// Apila,Desapila : Estas funciones se utilizan en la evaluaci√≥n de
 // expresiones para manejar una pila como lista ligada.
 
   void Apila( Token **Inicio, Token *Nuevo ){
@@ -826,8 +826,8 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-// InfijoAPostfijo : Esta funciÛn convierte una lista de Token's
-// organizados en Infijo a su correspondiente notaciÛn PostFijo
+// InfijoAPostfijo : Esta funci√≥n convierte una lista de Token's
+// organizados en Infijo a su correspondiente notaci√≥n PostFijo
 
  Token *InfijoAPostfijo( Token * InicioInfijo ){
 	Token *Pila= 0;

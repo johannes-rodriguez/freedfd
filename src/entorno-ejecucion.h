@@ -55,9 +55,9 @@ public:
 
 };
 
-/* Busca el valor de una variable en el entorno de ejecución actual. */
+/* Busca el valor de una variable en el entorno de ejecuciÃ³n actual. */
 Token * EntornoEjecucion_BuscaSimbolo (const char * symbol);
-/* Busca el valor de una variable en el entorno de ejecución actual.
+/* Busca el valor de una variable en el entorno de ejecuciÃ³n actual.
  * Si el token que llega es una constante, retorna el mismo token */
 Token * EntornoEjecucion_BuscaSimbolo (Token *symbol);
 

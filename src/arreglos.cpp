@@ -17,16 +17,16 @@
 /* Esta funcion accesa al valor de un arreglo cuyos
  * nombre y subindices se encuentran en la pila que
  * se recibe como parametro. Por ejemplo, si se va a
- * evaluar a(1,2,3), la pila contendr·:
+ * evaluar a(1,2,3), la pila contendr√°:
  *
- * Antes de llamar esta funciÛn, la pila tendrÌa:
+ * Antes de llamar esta funci√≥n, la pila tendr√≠a:
  * ... 'a' 1 2 3 '$3' (tope de la pila)
- *   y al llamarla tendrÌa:
- * .... 'a' 1 2 3' (tope de la pila) (int Dim valdr· 3 en este caso)
+ *   y al llamarla tendr√≠a:
+ * .... 'a' 1 2 3' (tope de la pila) (int Dim valdr√° 3 en este caso)
  *
- * DespuÈs de llamara, tendr· el valor que
- * est· en esa casilla del vector, o un valor
- * predeterminado si no habÌa nada.
+ * Despu√©s de llamara, tendr√° el valor que
+ * est√° en esa casilla del vector, o un valor
+ * predeterminado si no hab√≠a nada.
  *
  */
 

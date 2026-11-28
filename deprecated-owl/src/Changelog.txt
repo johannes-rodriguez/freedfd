@@ -1,31 +1,31 @@
-⁄ltimos cambios:
+√öltimos cambios:
 
 FreeDFD (1.1)
   * Se aceptan comillas dobles - Sugerencia de Carlos Ballesteros.
   * Cambiado mensaje del cierre de ciclos (Para y MQ) - Sugerencia de Carlos Ballesteros.
 FreeDFD (1.1-RC7)
-  * Texto de la barra de estado ahora est· traducido.
-  * Barra de estado con fuentes m·s grandes.
+  * Texto de la barra de estado ahora est√° traducido.
+  * Barra de estado con fuentes m√°s grandes.
  -- Nelson Castillo <arhuaco@freaks-unidos.net>, Tue Apr 22 2008
 
 FreeDFD (1.1-RC6)
-  * Nuevas cadenas traducidas, se hizo posible la traducciÛn de los di·logos
+  * Nuevas cadenas traducidas, se hizo posible la traducci√≥n de los di√°logos
     faltantes
-  * TraducciÛn al InglÈs (preliminar)
+  * Traducci√≥n al Ingl√©s (preliminar)
  -- Nelson Castillo <arhuaco@freaks-unidos.net>, Mon Apr 21 2008
 
 FreeDFD (1.1-RC5)
 
-  * TraducciÛn de la mayorÌa de los mensajes del programa al portuguÈs.
-  * TraducciÛn de archivos: LEAME.txt al portuguÈs.
- -- Charles Guimar„es Cavalcante <mail@charles.art.br>, Thu Apr 17 2008
+  * Traducci√≥n de la mayor√≠a de los mensajes del programa al portugu√©s.
+  * Traducci√≥n de archivos: LEAME.txt al portugu√©s.
+ -- Charles Guimar√£es Cavalcante <mail@charles.art.br>, Thu Apr 17 2008
 
-  * Script para ayudar con la traducciÛn : (procesa-menu.pl).
+  * Script para ayudar con la traducci√≥n : (procesa-menu.pl).
   * Reemplazar cadenas en los fuentes por constantes (#defines).
-  * Nuevo ejemplo : calcular raÌces cuadradas.
+  * Nuevo ejemplo : calcular ra√≠ces cuadradas.
  -- Nelson Castillo <arhuaco@freaks-unidos.net>, Thu Apr 17 2008
 
 FreeDFD (1.1-RC4)
 
-  * LiberaciÛn inicial con licencia GPL
- -- Nelson Castillo <arhuaco@freaks-unidos.net>, Eduardo Daza <edazc@hotmail.com>, Fabi·n C·rdenas <f_cardenas@yahoo.com>
+  * Liberaci√≥n inicial con licencia GPL
+ -- Nelson Castillo <arhuaco@freaks-unidos.net>, Eduardo Daza <edazc@hotmail.com>, Fabi√°n C√°rdenas <f_cardenas@yahoo.com>

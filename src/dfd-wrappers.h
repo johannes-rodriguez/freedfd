@@ -7,7 +7,7 @@
 char *          dfd_strdup       (const char *example);
 
 /* Funciones para manejar pilas de Tokens */
-/* Deberíamos usar STL? */
+/* DeberÃ­amos usar STL? */
 
 void            Apila            (Token ** Inicio, Token * Nuevo);
 Token *         Desapila         (Token ** Inicio);

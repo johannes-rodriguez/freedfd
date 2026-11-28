@@ -3,7 +3,7 @@
 
     Nelson Castillo Izquierdo <arhuaco@freaks-unidos.net>
     Eduardo Daza Castillo <eduardodazacastillo@gmail.com>
-    Fabi·n C·rdenas Varela <f_cardenas@yahoo.com>
+    Fabi√°n C√°rdenas Varela <f_cardenas@yahoo.com>
 
     For the complete list of Authors and collaborators, please check
     http://freedfd.freaks-unidos.net.

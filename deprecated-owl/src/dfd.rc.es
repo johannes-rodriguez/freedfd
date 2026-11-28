@@ -185,7 +185,7 @@ COMMANDS MENU
               MENUITEM "&Depurador\tF6 ", CM_VERDEPURADOR
  }
 
- POPUP "Eje&cuciÛn"
+ POPUP "Eje&cuci√≥n"
  {
               MENUITEM "&Ejecutar\tF9 ", CM_DEPURAREJECUTAR
   MENUITEM SEPARATOR
@@ -193,7 +193,7 @@ COMMANDS MENU
               MENUITEM "&Detener\tCtrl+Pausa", CM_DEPURARDETENER
  }
 
- POPUP "&DepuraciÛn"
+ POPUP "&Depuraci√≥n"
  {
               MENUITEM "&Paso simple\tF7", CM_DEPURARPASOSIMPLE
               MENUITEM "&Ejecutar hasta\tF4", CM_DEPURAREJECUTARHASTA
@@ -218,56 +218,56 @@ COMMANDS MENU
 
 STRINGTABLE 
 {
-CM_ARCHIVONUEVO, "Inicia la sesiÛn de trabajo con un nuevo diagrama"
-CM_ARCHIVOABRIR, "Inicia la sesiÛn de trabajo con un diagrama ya existente"
-CM_ARCHIVOGUARDAR, "Guarda el diagrama en ediciÛn"
-CM_ARCHIVOGUARDARCOMO, "Guarda el diagrama en ediciÛn con un nuevo nombre"
-CM_VERZOOMMENOS, "Dismunuye el tamaÒo de los objetos en pantalla"
-CM_VERZOOMMAS, "Aumenta el tamaÒo de los objetos en pantalla"
-CM_ARCHIVOSALIR, "Salir de CreaciÛn"
-CM_AYUDAACERCADE, "Muestra informaciÛn sobre los autores y la versiÛn"
+CM_ARCHIVONUEVO, "Inicia la sesi√≥n de trabajo con un nuevo diagrama"
+CM_ARCHIVOABRIR, "Inicia la sesi√≥n de trabajo con un diagrama ya existente"
+CM_ARCHIVOGUARDAR, "Guarda el diagrama en edici√≥n"
+CM_ARCHIVOGUARDARCOMO, "Guarda el diagrama en edici√≥n con un nuevo nombre"
+CM_VERZOOMMENOS, "Dismunuye el tama√±o de los objetos en pantalla"
+CM_VERZOOMMAS, "Aumenta el tama√±o de los objetos en pantalla"
+CM_ARCHIVOSALIR, "Salir de Creaci√≥n"
+CM_AYUDAACERCADE, "Muestra informaci√≥n sobre los autores y la versi√≥n"
 CM_OBJETOASIGNACION, "Permite asignar valores a  variables"
-CM_OBJETOMIENTRAS, "Ejecuta un bloque de instrucciones mientras la condiciÛn sea verdadera"
-CM_OBJETOPARA, "Ejecuta un bloque de instrucciones hasta que el contador alcance el lÌmite"
-CM_OBJETODECISION, "Selecciona el flujo a seguir de acuerdo al valor lÛgico de una condiciÛn"
+CM_OBJETOMIENTRAS, "Ejecuta un bloque de instrucciones mientras la condici√≥n sea verdadera"
+CM_OBJETOPARA, "Ejecuta un bloque de instrucciones hasta que el contador alcance el l√≠mite"
+CM_OBJETODECISION, "Selecciona el flujo a seguir de acuerdo al valor l√≥gico de una condici√≥n"
 CM_OBJETOLECTURA, "Permite dar valores a las variables desde teclado"
 CM_OBJETOLLAMADA, "Invoca a un subprograma"
 CM_OBJETOSALIDA, "Muestra valores por pantalla"
 CM_OBJETONUEVOSUBPROGRAMA, "Crea un nuevo subprograma"
-CM_SELECCIONACURSOR, "Permite seleccionar objetos del diagrama en ediciÛn"
-CM_EDICIONELIMINARDEPURADOR, "Elimina la expresiÛn seleccionado"
+CM_SELECCIONACURSOR, "Permite seleccionar objetos del diagrama en edici√≥n"
+CM_EDICIONELIMINARDEPURADOR, "Elimina la expresi√≥n seleccionado"
 CM_EDICIONCORTAR, "Corta el objeto seleccionado"
 CM_EDICIONCOPIAR, "Copia el objeto seleccionado"
-CM_EDICIONPEGAR, "Inserta a continuaciÛn del objeto seleccionado"
+CM_EDICIONPEGAR, "Inserta a continuaci√≥n del objeto seleccionado"
 CM_VERSUBPROGRAMAMAS, "Visualiza el siguiente subprograma "
 CM_VERSUBPROGRAMAMENOS, "Visualiza el subprograma anterior"
-CM_EDICIONELIMINARSUBPROGRAMA, "Elimina el subprograma en ediciÛn"
-CM_DEPURAREJECUTAR, "Ejecuta el algoritmo representado por el diagrama en ediciÛn"
-CM_DEPURARDETENER, "Termina la ejecuciÛn del algoritmo"
-CM_DEPURARPAUSAR, "Realiza una pausa en la ejecuciÛn del algoritmo"
+CM_EDICIONELIMINARSUBPROGRAMA, "Elimina el subprograma en edici√≥n"
+CM_DEPURAREJECUTAR, "Ejecuta el algoritmo representado por el diagrama en edici√≥n"
+CM_DEPURARDETENER, "Termina la ejecuci√≥n del algoritmo"
+CM_DEPURARPAUSAR, "Realiza una pausa en la ejecuci√≥n del algoritmo"
 CM_DEPURARPASOSIMPLE, "Ejecuta el siguiente objeto"
-CM_DEPURAREJECUTARHASTA, "Ejecuta el algoritmo deteniÈndose en el objeto seleccionado"
-CM_ANGULOSENGRADOS, "Angulos en grados para las funciones trigonomÈtricas"
-CM_ANGULOSENRADIANES, "Angulos en radianes para las funciones trionomÈtricas"
-CM_EDICIONINSERTAROBJETO, "Inserta el objeto indicado por el puntero a continuaciÛn del objeto seleccionado"
-CM_EDICIONEDITARDEPURADOR, "Edita la expresiÛn seleccionada"
-CM_VERDEPURADOR, "Muestra o esconde la ventana de depuraciÛn"
-CM_VERDEPURADORBOTON, "Muestra o esconde la ventana de depuraciÛn"
-CM_EDICIONNUEVO, "Inserta una nueva expresiÛn"
+CM_DEPURAREJECUTARHASTA, "Ejecuta el algoritmo deteni√©ndose en el objeto seleccionado"
+CM_ANGULOSENGRADOS, "Angulos en grados para las funciones trigonom√©tricas"
+CM_ANGULOSENRADIANES, "Angulos en radianes para las funciones trionom√©tricas"
+CM_EDICIONINSERTAROBJETO, "Inserta el objeto indicado por el puntero a continuaci√≥n del objeto seleccionado"
+CM_EDICIONEDITARDEPURADOR, "Edita la expresi√≥n seleccionada"
+CM_VERDEPURADOR, "Muestra o esconde la ventana de depuraci√≥n"
+CM_VERDEPURADORBOTON, "Muestra o esconde la ventana de depuraci√≥n"
+CM_EDICIONNUEVO, "Inserta una nueva expresi√≥n"
 CM_OBJETOASIGNACIONMENU, "Permite asignar valores a  variables"
-CM_OBJETOMIENTRASMENU, "Ejecuta un bloque de instrucciones mientras la condiciÛn sea verdadera"
-CM_OBJETOPARAMENU, "Ejecuta un bloque de instrucciones hasta que el contador alcance el lÌmite"
-CM_OBJETODECISIONMENU, "Selecciona el flujo a seguir de acuerdo al valor lÛgico de una condiciÛn"
+CM_OBJETOMIENTRASMENU, "Ejecuta un bloque de instrucciones mientras la condici√≥n sea verdadera"
+CM_OBJETOPARAMENU, "Ejecuta un bloque de instrucciones hasta que el contador alcance el l√≠mite"
+CM_OBJETODECISIONMENU, "Selecciona el flujo a seguir de acuerdo al valor l√≥gico de una condici√≥n"
 CM_OBJETOLECTURAMENU, "Permite dar valores a las variables desde teclado"
 CM_OBJETOLLAMADAMENU, "Invoca a un subprograma"
 CM_OBJETOSALIDAMENU, "Muestra valores por pantalla"
-CM_SELECCIONACURSORMENU, "Permite seleccionar objetos del diagrama en ediciÛn"
+CM_SELECCIONACURSORMENU, "Permite seleccionar objetos del diagrama en edici√≥n"
 CM_EDICIONELIMINAR, "Elimina del diagrama el objeto seleccionado"
 CM_EDICIONEDITAR, "Edita el contenido del objeto seleccionado"
-CM_DEPURAREVALUAR, "Muestra el di·logo para evaluaciÛn de expresiones"
+CM_DEPURAREVALUAR, "Muestra el di√°logo para evaluaci√≥n de expresiones"
 CM_AYUDACONTENIDO, "Muestra el contenido de la ayuda"
 CM_ARCHIVOIMPRIMIR, "Imprime la hoja actual"
-CM_ARCHIVOCONFIGURARIMPRESORA, "Configura las caracterÌsticas relacionadas con la impresora"
+CM_ARCHIVOCONFIGURARIMPRESORA, "Configura las caracter√≠sticas relacionadas con la impresora"
 }
 
 CM_ARCHIVONUEVO BITMAP
@@ -1523,7 +1523,7 @@ CM_VERDEPURADORBOTON  BITMAP
 
 MENUDEPURADOR MENU 
 {
- POPUP "&EdiciÛn de expresiones a observar"
+ POPUP "&Edici√≥n de expresiones a observar"
  {
   MENUITEM "&Nueva\tIns", CM_EDICIONNUEVO
   MENUITEM "E&ditar\tEnter", CM_EDICIONEDITARDEPURADOR
@@ -1592,7 +1592,7 @@ FILETYPE VFT_APP
  {
   BLOCK "040904E4"
   {
-	VALUE "Autores", "Fabi·n C·rdenas Nelson castillo Eduardo Daza\000\000"
+	VALUE "Autores", "Fabi√°n C√°rdenas Nelson castillo Eduardo Daza\000\000"
 	VALUE "FileDescription", "Diagramador de Flujo de Datos\000"
 	VALUE "FileVersion", "1.00\000\000"
 	VALUE "InternalName", "Dfd\000"
@@ -1620,7 +1620,7 @@ FILETYPE VFT_APP
  {
   BLOCK "040A04B0"
   {
-	VALUE "Autores", "Fabi·n C·rdenas Nelson Castillo Eduardo Daza\000"
+	VALUE "Autores", "Fabi√°n C√°rdenas Nelson Castillo Eduardo Daza\000"
 	VALUE "FileDescription", "Dfd\000"
 	VALUE "FileVersion", "1.0\000"
 	VALUE "InternalName", "Dfd\000"
@@ -1647,19 +1647,19 @@ FONT 11, "MS Sans Serif"
  CONTROL "Cerrar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 173, 33, 80, 20
  CONTROL "IDI_CREACION", -1, "STATIC", SS_ICON | WS_CHILD | WS_VISIBLE, 204, 12, 16, 16
  CONTROL "FreeDFD 1.1", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 6, 150, 8
- CONTROL "Eduardo de Jes˙s Daza Castillo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 50, 150, 8
- CONTROL "Fabi·n Alberto C·rdenas Varela", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 36, 150, 8
+ CONTROL "Eduardo de Jes√∫s Daza Castillo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 50, 150, 8
+ CONTROL "Fabi√°n Alberto C√°rdenas Varela", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 36, 150, 8
  CONTROL "Nelson Enrique Castillo Izquierdo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 43, 150, 8
  CONTROL "", -1, "BorShade", BSS_HDIP | BSS_LEFT | WS_CHILD | WS_VISIBLE, 12, 81, 256, 4
  CONTROL "http://freedfd.freaks-unidos.net", IDC_STATICTEXT1, "static", SS_CENTER | WS_CHILD | WS_VISIBLE, 34, 14, 116, 9
- CONTROL "FreeDFD es Software Libre, y est· cubierto por la licencia  p˙blica GNU (GPL).\n\nUsted puede tener acceso al cÛdigo fuente, y puede modificarlo de acuerdo a sus necesidades si cumple con la licencia. Lo invitamos a copiar y distribuir este programa.\n\nEstamos trabajando en una nueva versiÛn. Necesitamos ayuda para el desarrollo. Favor visitar la p·gina (http://freedfd.freaks-unidos.net) para obtener m·s informaciÛn sobre el desarrollo de la nueva version", IDC_STATICTEXT2, "static", SS_LEFT | WS_CHILD | WS_VISIBLE, 8, 91, 264, 84
+ CONTROL "FreeDFD es Software Libre, y est√° cubierto por la licencia  p√∫blica GNU (GPL).\n\nUsted puede tener acceso al c√≥digo fuente, y puede modificarlo de acuerdo a sus necesidades si cumple con la licencia. Lo invitamos a copiar y distribuir este programa.\n\nEstamos trabajando en una nueva versi√≥n. Necesitamos ayuda para el desarrollo. Favor visitar la p√°gina (http://freedfd.freaks-unidos.net) para obtener m√°s informaci√≥n sobre el desarrollo de la nueva version", IDC_STATICTEXT2, "static", SS_LEFT | WS_CHILD | WS_VISIBLE, 8, 91, 264, 84
  CONTROL "Copyright(c) 1997-2008", IDC_STATICTEXT3, "static", SS_CENTER | WS_CHILD | WS_VISIBLE, 9, 28, 160, 9
- CONTROL "Consulte la p·gina web para ver la lista completa de autores y colaboradores", IDC_STATICTEXT4, "static", SS_LEFT | WS_CHILD | WS_VISIBLE, 8, 60, 270, 16
+ CONTROL "Consulte la p√°gina web para ver la lista completa de autores y colaboradores", IDC_STATICTEXT4, "static", SS_LEFT | WS_CHILD | WS_VISIBLE, 8, 60, 270, 16
 }
 
 DIALOGODECISION DIALOG 18, 36, 194, 127
 STYLE DS_MODALFRAME | WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU
-CAPTION "DecisiÛn"
+CAPTION "Decisi√≥n"
 FONT 8, "MS Sans Serif"
 {
  CONTROL "", IDC_EDIT1, "EDIT", ES_LEFT | ES_MULTILINE | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | WS_TABSTOP, 13, 18, 167, 27
@@ -1667,8 +1667,8 @@ FONT 8, "MS Sans Serif"
  CONTROL "Izquierda", IDC_IZQUIERDA, "BUTTON", BS_AUTORADIOBUTTON | WS_CHILD | WS_VISIBLE, 21, 80, 151, 12
  CONTROL "Aceptar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 16, 103, 76, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 104, 103, 76, 14
- CONTROL "CondiciÛn:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 15, 5, 161, 11
- CONTROL " CondiciÛn verdadera  ", IDC_GRUPO, "BUTTON", BS_GROUPBOX | WS_CHILD | WS_VISIBLE, 13, 54, 169, 42
+ CONTROL "Condici√≥n:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 15, 5, 161, 11
+ CONTROL " Condici√≥n verdadera  ", IDC_GRUPO, "BUTTON", BS_GROUPBOX | WS_CHILD | WS_VISIBLE, 13, 54, 169, 42
 }
 
 
@@ -1680,7 +1680,7 @@ FONT 8, "MS Sans Serif"
  CONTROL "", IDC_EDIT1, "EDIT", ES_LEFT | ES_MULTILINE | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | WS_TABSTOP, 13, 20, 167, 52
  CONTROL "Aceptar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 16, 96, 72, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 100, 96, 80, 14
- CONTROL "CondiciÛn:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 8, 167, 11
+ CONTROL "Condici√≥n:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 8, 167, 11
 }
 
 
@@ -1748,12 +1748,12 @@ FONT 8, "MS Sans Serif"
  CONTROL "", IDC_EDIT1, "EDIT", ES_LEFT | ES_MULTILINE | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | WS_TABSTOP, 13, 39, 167, 84
  CONTROL "Aceptar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 16, 148, 76, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 96, 148, 80, 14
- CONTROL "DescripciÛn:", -1, "STATIC", SS_LEFTNOWORDWRAP | WS_CHILD | WS_VISIBLE | WS_GROUP, 14, 25, 162, 11
+ CONTROL "Descripci√≥n:", -1, "STATIC", SS_LEFTNOWORDWRAP | WS_CHILD | WS_VISIBLE | WS_GROUP, 14, 25, 162, 11
 }
 
 DIALOGOASIGNACION DIALOG 19, 29, 229, 182
 STYLE DS_MODALFRAME | WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU
-CAPTION "AsignaciÛn"
+CAPTION "Asignaci√≥n"
 FONT 8, "MS Sans Serif"
 {
  CONTROL "", IDC_EDIT1, "EDIT", ES_LEFT | ES_AUTOHSCROLL | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP, 31, 25, 43, 12
@@ -1784,8 +1784,8 @@ FONT 8, "MS Sans Serif"
  CONTROL "Aceptar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 16, 173, 76, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 104, 173, 76, 14
  CONTROL "Nombre del subprograma:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 12, 163, 9
- CONTROL "Par·metros:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 46, 167, 10
- CONTROL "DescripciÛn:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 102, 163, 10
+ CONTROL "Par√°metros:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 46, 167, 10
+ CONTROL "Descripci√≥n:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 13, 102, 163, 10
 }
 
 DIALOGOENTRADATECLADO DIALOG 33, 40, 192, 123
@@ -1821,18 +1821,18 @@ FONT 8, "MS Sans Serif"
  CONTROL "Derecha", IDC_DERECHA, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 112, 41, 76, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 208, 41, 68, 14
  CONTROL "IDI_PREGUNTA", 0, "STATIC", SS_ICON | WS_CHILD | WS_VISIBLE, 9, 5, 21, 20
- CONTROL "ø Insertar en ... ?", -1, "BorStatic", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 35, 18, 241, 11
+ CONTROL "¬ø Insertar en ... ?", -1, "BorStatic", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 35, 18, 241, 11
 }
 
 DIALOGOEXPRESION DIALOG 50, 53, 208, 77
 STYLE DS_MODALFRAME | WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU
-CAPTION "Nueva expresiÛn"
+CAPTION "Nueva expresi√≥n"
 FONT 8, "MS Sans Serif"
 {
  CONTROL "", IDC_EDIT0, "EDIT", ES_LEFT | ES_MULTILINE | ES_AUTOVSCROLL | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP, 16, 19, 175, 19
  CONTROL "Aceptar", IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 22, 55, 74, 14
  CONTROL "Cancelar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 108, 54, 78, 14
- CONTROL "ExpresiÛn:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 17, 7, 171, 8
+ CONTROL "Expresi√≥n:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 17, 7, 171, 8
 }
 
 DIALOGOEVALUADOR DIALOG 52, 50, 208, 164
@@ -1844,7 +1844,7 @@ FONT 8, "MS Sans Serif"
  CONTROL "Evaluar", IDEVALUAR, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 16, 134, 84, 14
  CONTROL "Cerrar", IDCANCEL, "BUTTON", BS_PUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 108, 134, 84, 14
  CONTROL "", IDC_EDIT1, "EDIT", ES_LEFT | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | ES_WANTRETURN | WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP, 16, 70, 175, 49
- CONTROL "ExpresiÛn:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 17, 7, 175, 8
+ CONTROL "Expresi√≥n:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 17, 7, 175, 8
  CONTROL "Resultado:", -1, "STATIC", SS_LEFT | WS_CHILD | WS_VISIBLE | WS_GROUP, 17, 55, 175, 8
 }
 

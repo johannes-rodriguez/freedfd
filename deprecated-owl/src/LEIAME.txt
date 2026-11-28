@@ -1,51 +1,51 @@
-    FreeDFD: Editor e intÈrprete de diagramas de fluxo de dados.
+    FreeDFD: Editor e int√©rprete de diagramas de fluxo de dados.
     Copyright (C) 1997-2008
 
     Nelson Castillo Izquierdo <arhuaco@freaks-unidos.net>
     Eduardo Daza Castillo <eduardodazacastillo@gmail.com>
-    Fabi·n C·rdenas Varela <f_cardenas@yahoo.com>
+    Fabi√°n C√°rdenas Varela <f_cardenas@yahoo.com>
 
-    Veja a lista completa de autores e colaboradores na p·gina web.
+    Veja a lista completa de autores e colaboradores na p√°gina web.
 
-    Precisamos de ajuda para terminar a nova vers„o, que funcionar· em 
-    GNU/Linux e Windows, e que incluir· muitas melhorias.
+    Precisamos de ajuda para terminar a nova vers√£o, que funcionar√° em 
+    GNU/Linux e Windows, e que incluir√° muitas melhorias.
     Visite-nos em:
 
     http://freedfd.freaks-unidos.net
 
     
-    TambÈm pode escrever para arhuaco@freaks-unidos.net, se quiser saber 
+    Tamb√©m pode escrever para arhuaco@freaks-unidos.net, se quiser saber 
     mais sobre o projeto FreeDFD.
 
- PortuguÍs:
+ Portugu√™s:
 
-    Este programa È um software livre. VocÍ pode distribuÌ-lo e/ou modific·-lo
-    sob os termos da LicenÁa P˙blica Geral da GNU como publicada pela Free 
-    Software Foundation, pela vers„o 2 da LicenÁa, ou (a seu critÈrio) por 
-    qualquer vers„o posterior.
+    Este programa √© um software livre. Voc√™ pode distribu√≠-lo e/ou modific√°-lo
+    sob os termos da Licen√ßa P√∫blica Geral da GNU como publicada pela Free 
+    Software Foundation, pela vers√£o 2 da Licen√ßa, ou (a seu crit√©rio) por 
+    qualquer vers√£o posterior.
 
-    Este programa È distribuÌdo na esperanÁa de que seja ˙til, mas SEM QUALQUER 
-    GARANTIA; sem mesmo garantias implÌcitas de COMERCIALIZA«√O ou de ADEQUA«√O 
-    A PROP”SITO PARTICULAR. Veja a LicenÁa P˙blica Geral GNU para mais detalhes.
+    Este programa √© distribu√≠do na esperan√ßa de que seja √∫til, mas SEM QUALQUER 
+    GARANTIA; sem mesmo garantias impl√≠citas de COMERCIALIZA√á√ÉO ou de ADEQUA√á√ÉO 
+    A PROP√ìSITO PARTICULAR. Veja a Licen√ßa P√∫blica Geral GNU para mais detalhes.
 
-    VocÍ deveria ter recebido uma cÛpia da LicenÁa P˙blica Geral GNU junto com 
-    este programa; se n„o, escreva para a Free Software Foundation, Inc., 
+    Voc√™ deveria ter recebido uma c√≥pia da Licen√ßa P√∫blica Geral GNU junto com 
+    este programa; se n√£o, escreva para a Free Software Foundation, Inc., 
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
- EspaÒol:
+ Espa√±ol:
 
     Este programa es software libre. Puede redistribuirlo y/o modificarlo
-    bajo los tÈrminos de la Licencia P˙blica General de GNU seg˙n es
-    publicada por la Free Software Foundation, bien de la versiÛn 2 de dicha
-    Licencia o bien (seg˙n su elecciÛn) de cualquier versiÛn posterior.
+    bajo los t√©rminos de la Licencia P√∫blica General de GNU seg√∫n es
+    publicada por la Free Software Foundation, bien de la versi√≥n 2 de dicha
+    Licencia o bien (seg√∫n su elecci√≥n) de cualquier versi√≥n posterior.
 
-    Este programa se distribuye con la esperanza de que sea ˙til, pero SIN
-    NINGUNA GARANTÕA, incluso sin la garantÌa MERCANTIL implÌcita o sin
-    garantizar la CONVENIENCIA PARA UN PROP”SITO PARTICULAR. VÈase la
-    Licencia P˙blica General de GNU para m·s detalles.
+    Este programa se distribuye con la esperanza de que sea √∫til, pero SIN
+    NINGUNA GARANT√çA, incluso sin la garant√≠a MERCANTIL impl√≠cita o sin
+    garantizar la CONVENIENCIA PARA UN PROP√ìSITO PARTICULAR. V√©ase la
+    Licencia P√∫blica General de GNU para m√°s detalles.
 
-    DeberÌa haber recibido una copia de la Licencia P˙blica General junto
-    con este programa. Si no ha sido asÌ, escriba a la Free Software
+    Deber√≠a haber recibido una copia de la Licencia P√∫blica General junto
+    con este programa. Si no ha sido as√≠, escriba a la Free Software
     Foundation, Inc., en 675 Mass Ave, Cambridge, MA 02139, EEUU.
 
  English:

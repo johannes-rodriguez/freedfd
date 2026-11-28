@@ -2,7 +2,7 @@
 #define __ERRORES_H
 
 // En este archivo de define la clase que se usa para guardar los errores
-// que se producen en la ejecución, y en la evaluación de expresiones.
+// que se producen en la ejecuciÃ³n, y en la evaluaciÃ³n de expresiones.
 
 #include <stdio.h>
 

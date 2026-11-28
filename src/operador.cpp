@@ -1,5 +1,5 @@
 /*
-  FreeDFD: Editor e intérprete de diagramas de flujo.
+  FreeDFD: Editor e intÃ©rprete de diagramas de flujo.
   Copyright (C) 1997-2006
   http://freedfd.freaks-unidos.net/
 
@@ -31,7 +31,7 @@ struct NodoFuncion
 
 
 /*
- * Con la reestructuración lo único importante acá es el destructor.
+ * Con la reestructuraciÃ³n lo Ãºnico importante acÃ¡ es el destructor.
  */
 class Operadores
 {

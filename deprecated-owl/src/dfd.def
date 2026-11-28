@@ -1,6 +1,6 @@
 NAME 'Dfd'
 
-DESCRIPTION 'FReeDFD Application - Copyright © 1997-2006. All Rights Reserved.'
+DESCRIPTION 'FReeDFD Application - Copyright Â© 1997-2006. All Rights Reserved.'
 EXETYPE     WINDOWS
 CODE        PRELOAD MOVEABLE DISCARDABLE
 DATA        PRELOAD MOVEABLE

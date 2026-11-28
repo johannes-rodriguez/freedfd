@@ -1,5 +1,5 @@
 /*
-  FreeDFD: Editor e intérprete de diagramas de flujo.
+  FreeDFD: Editor e intÃ©rprete de diagramas de flujo.
   Copyright (C) 1997-2006
   http://freedfd.freaks-unidos.net/
 

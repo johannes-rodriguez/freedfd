@@ -1592,7 +1592,7 @@ FILETYPE VFT_APP
  {
   BLOCK "040904E4"
   {
-	VALUE "Autores", "Fabi·n C·rdenas Nelson castillo Eduardo Daza\000\000"
+	VALUE "Autores", "Fabi√°n C√°rdenas Nelson castillo Eduardo Daza\000\000"
 	VALUE "FileDescription", "Diagramador de Flujo de Datos\000"
 	VALUE "FileVersion", "1.00\000\000"
 	VALUE "InternalName", "Dfd\000"
@@ -1620,7 +1620,7 @@ FILETYPE VFT_APP
  {
   BLOCK "040A04B0"
   {
-	VALUE "Autores", "Fabi·n C·rdenas Nelson Castillo Eduardo Daza\000"
+	VALUE "Autores", "Fabi√°n C√°rdenas Nelson Castillo Eduardo Daza\000"
 	VALUE "FileDescription", "Dfd\000"
 	VALUE "FileVersion", "1.0\000"
 	VALUE "InternalName", "Dfd\000"
@@ -1647,8 +1647,8 @@ FONT 11, "MS Sans Serif"
  CONTROL TXT_DIALOG_CLOSE, IDOK, "BUTTON", BS_DEFPUSHBUTTON | WS_CHILD | WS_VISIBLE | WS_TABSTOP, 173, 33, 80, 20
  CONTROL "IDI_CREACION", -1, "STATIC", SS_ICON | WS_CHILD | WS_VISIBLE, 204, 12, 16, 16
  CONTROL "FreeDFD 1.1", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 6, 150, 8
- CONTROL "Eduardo de Jes˙s Daza Castillo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 50, 150, 8
- CONTROL "Fabi·n Alberto C·rdenas Varela", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 36, 150, 8
+ CONTROL "Eduardo de Jes√∫s Daza Castillo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 50, 150, 8
+ CONTROL "Fabi√°n Alberto C√°rdenas Varela", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 36, 150, 8
  CONTROL "Nelson Enrique Castillo Izquierdo", -1, "STATIC", SS_CENTER | WS_CHILD | WS_VISIBLE | WS_GROUP, 16, 43, 150, 8
  CONTROL "", -1, "BorShade", BSS_HDIP | BSS_LEFT | WS_CHILD | WS_VISIBLE, 12, 81, 256, 4
  CONTROL "http://freedfd.freaks-unidos.net", IDC_STATICTEXT1, "static", SS_CENTER | WS_CHILD | WS_VISIBLE, 34, 14, 116, 9
