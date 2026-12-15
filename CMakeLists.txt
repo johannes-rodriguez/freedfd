@@ -13,6 +13,7 @@ option(FREEDFD_BUILD_TESTS "Compilar suite de pruebas CTest" ON)
 option(FREEDFD_USE_READLINE "Usar GNU readline en CLI" OFF)
 
 add_library(freedfd_core STATIC
+    src/core/engine.cpp
     src/core/numeric.cpp
     src/core/lexer/token.cpp
     src/core/lexer/tokeniza.cpp
@@ -27,6 +28,8 @@ add_library(freedfd_core STATIC
     src/core/runtime/entorno-ejecucion.cpp
     src/core/runtime/global_state.cpp
     src/core/model/objetos-ejecucion.cpp
+    src/core/model/diagrama.cpp
+    src/core/io/dfd_serializer.cpp
     src/core/diagnostics/errores.cpp
     src/utils/dfd-wrappers.cpp
 )

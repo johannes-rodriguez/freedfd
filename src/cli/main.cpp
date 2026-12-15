@@ -1,18 +1,16 @@
-#include <cstring>
-#include <dfd.h>
-#include <entorno-ejecucion.h>
-#include <errores.h>
-#include <evaluacion.h>
-#include <objetos-ejecucion.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <tokeniza.h>
+#include "dfd.h"
+#include "engine.h"
+#include "entorno-ejecucion.h"
+#include "errores.h"
+#include "evaluacion.h"
+#include "execution_context.h"
+#include "objetos-ejecucion.h"
+#include "tokeniza.h"
 
-/* Define HAVE_READLINE if you have GNU readline
- *   (libreadline5-dev in Debian or Ubuntu).
- * http://en.wikipedia.org/wiki/Readline
- * #define HAVE_READLINE
- */
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
 
 #define BUF_SIZE 256
 
@@ -20,144 +18,138 @@
 #include <readline/readline.h>
 #else
 #include <iostream>
-using namespace std;
 char buffer[BUF_SIZE];
 #endif
 
-const char* program_version = "1.5.1";
+const char* program_version = "2.0.0";
 
-void print_counters_if_needed() {
-    if (ContadorToken)
-        fprintf(stderr, "Ops. ContadorToken == %d\n", ContadorToken);
-    if (ContadorTabla != 1)
-        fprintf(stderr, "Ops. ContadorTabla == %d\n", ContadorTabla);
-    if (ContadorNodoListaExpresiones)
-        fprintf(stderr, "Ops. ContadorNodoListaExpresiones == %d\n", ContadorNodoListaExpresiones);
-    if (ContadorVariableVector != 1)
-        fprintf(stderr, "Ops. ContadorVariableVector == %d\n", ContadorVariableVector);
-#if 0
-  if (ContadorCajita || ContadorCampoVariable || ContadorVariable)
-  {
-    fprintf(stderr, "Memoria ocupada => ");
-    fprintf(stderr, "cajas:%d campo_variable:%d variable:%d\n", ContadorCajita, ContadorCampoVariable, ContadorVariable);
-  }
-#endif
-}
-
-void postfix_test(const char* theexp, const char* result) {
-    Token* Post = GetPostfijo(theexp);
-    if (Buzon.GetHuboError()) {
-        fprintf(stderr, "Error de sintaxis: %s\n", Buzon.GetErrorInfo());
-        Buzon.Vacear();
-    } else {
-        char tmp_buf[BUF_SIZE];
-
-        Token* Res = EvaluaPostfijo(Post);
-
-        if (Buzon.GetHuboError()) {
-            fprintf(stderr, "Error en ejecución: %s\n", Buzon.GetErrorInfo());
-            Buzon.Vacear();
-        } else if (Res) {
-            const char* r = Res->AsString(tmp_buf, BUF_SIZE);
-            if (strncmp(r, result, BUF_SIZE)) {
-                fprintf(stderr, "Test FAILED:");
-            } else
-                fprintf(stderr, "Test OK:");
-            fprintf(stderr, "EvaluaPostfijo(%s) returned '%s' and we expected '%s'\n", theexp, r,
-                    result);
-        } else
-            fprintf(stderr, __FILE__ ":%d EvaluaPostfijo returned NULL\n", __LINE__);
-
-        LiberarListaToken(Post);
-        if (Res)
-            delete Res;
+static void print_counters_if_needed() {
+    if (ContadorToken != 0) {
+        std::fprintf(stderr, "Ops. ContadorToken == %d\n", ContadorToken.load());
+    }
+    if (ContadorTabla != 1) {
+        std::fprintf(stderr, "Ops. ContadorTabla == %d\n", ContadorTabla.load());
+    }
+    if (ContadorNodoListaExpresiones != 0) {
+        std::fprintf(stderr, "Ops. ContadorNodoListaExpresiones == %d\n",
+                     ContadorNodoListaExpresiones.load());
+    }
+    if (ContadorVariableVector != 0) {
+        std::fprintf(stderr, "Ops. ContadorVariableVector == %d\n", ContadorVariableVector.load());
     }
 }
 
-void postfix_print(const char* line) {
-    Token* Post = GetPostfijo(line);
+static void postfix_test(dfd::ExecutionContext& ctx, const char* theexp, const char* result) {
+    ctx.buzon().Vacear();
+    dfd::TokenList post = GetPostfijo(theexp, ctx);
+    if (ctx.buzon().GetHuboError()) {
+        std::fprintf(stderr, "Error de sintaxis: %s\n", ctx.buzon().GetErrorInfo());
+        ctx.buzon().Vacear();
+        return;
+    }
 
-    if (Buzon.GetHuboError()) {
-        fprintf(stderr, "Error de sintaxis: %s\n", Buzon.GetErrorInfo());
-        Buzon.Vacear();
+    char tmp_buf[BUF_SIZE];
+    auto res = EvaluaPostfijo(post, ctx);
+    if (ctx.buzon().GetHuboError()) {
+        std::fprintf(stderr, "Error en ejecución: %s\n", ctx.buzon().GetErrorInfo());
+        ctx.buzon().Vacear();
+    } else if (res) {
+        const char* r = res->AsString(tmp_buf, BUF_SIZE);
+        if (std::strncmp(r, result, BUF_SIZE) != 0) {
+            std::fprintf(stderr, "Test FAILED:");
+        } else {
+            std::fprintf(stderr, "Test OK:");
+        }
+        std::fprintf(stderr, "EvaluaPostfijo(%s) returned '%s' and we expected '%s'\n", theexp, r,
+                     result);
+    } else {
+        std::fprintf(stderr, __FILE__ ":%d EvaluaPostfijo returned empty\n", __LINE__);
+    }
+}
+
+static void postfix_print(dfd::ExecutionContext& ctx, const char* line) {
+    ctx.buzon().Vacear();
+    dfd::TokenList post = GetPostfijo(line, ctx);
+
+    if (ctx.buzon().GetHuboError()) {
+        std::fprintf(stderr, "Error de sintaxis: %s\n", ctx.buzon().GetErrorInfo());
+        ctx.buzon().Vacear();
     } else {
         char tmp_buf[BUF_SIZE];
 
-        if (Post)
-            printf("Postfijo => ");
+        if (!post.empty()) {
+            std::printf("Postfijo => ");
+        }
+        for (const auto& tok : post) {
+            std::printf("%s ", tok.AsString(tmp_buf, BUF_SIZE));
+        }
+        if (!post.empty()) {
+            std::putchar('\n');
+        }
+        std::fflush(stdout);
 
-        for (Token* tok = Post; tok; tok = tok->GetSig())
-            printf("%s ", tok->AsString(tmp_buf, BUF_SIZE));
-        if (Post)
-            putchar('\n');
-
-        fflush(stdout);
-
-        Token* Res = EvaluaPostfijo(Post);
-
-        if (Buzon.GetHuboError()) {
-            fprintf(stderr, "Error en ejecución: %s\n", Buzon.GetErrorInfo());
-            Buzon.Vacear();
-        } else if (Res)
-            printf("Resultado => %s\n", Res->AsString(tmp_buf, BUF_SIZE));
-        else
-            fprintf(stderr, __FILE__ ":%d EvaluaPostfijo returned NULL\n", __LINE__);
-
-        LiberarListaToken(Post);
-        if (Res)
-            delete Res;
+        auto res = EvaluaPostfijo(post, ctx);
+        if (ctx.buzon().GetHuboError()) {
+            std::fprintf(stderr, "Error en ejecución: %s\n", ctx.buzon().GetErrorInfo());
+            ctx.buzon().Vacear();
+        } else if (res) {
+            std::printf("Resultado => %s\n", res->AsString(tmp_buf, BUF_SIZE));
+        } else {
+            std::fprintf(stderr, __FILE__ ":%d EvaluaPostfijo returned empty\n", __LINE__);
+        }
     }
 
     print_counters_if_needed();
 }
 
-void make_tests(void) {
-    postfix_test("1", "1");
-    postfix_test("2 + 2", "4");
-    postfix_test("2.3 + 2.2", "4.5");
-    postfix_test(".v.", ".V.");
-    postfix_test(".f.", ".F.");
-    postfix_test("'hola'", "hola");
-    postfix_test("'hola' + ' mundo'", "hola mundo");
-    // caso 2
-    postfix_test("y(1) + 2.2", "3.2");
-    // caso 4
-    postfix_test("(2 + 3) * 2", "10");
-    postfix_test("(7 - 2) * 2", "10");
-    postfix_test("7 / 2", "3.5");
-    postfix_test("3 = 3", ".V.");
-    postfix_test("3 != 2", ".V.");
+static void make_tests(dfd::ExecutionContext& ctx) {
+    postfix_test(ctx, "1", "1");
+    postfix_test(ctx, "2 + 2", "4");
+    postfix_test(ctx, "2.3 + 2.2", "4.5");
+    postfix_test(ctx, ".v.", ".V.");
+    postfix_test(ctx, ".f.", ".F.");
+    postfix_test(ctx, "'hola'", "hola");
+    postfix_test(ctx, "'hola' + ' mundo'", "hola mundo");
+    postfix_test(ctx, "y(1) + 2.2", "3.2");
+    postfix_test(ctx, "(2 + 3) * 2", "10");
+    postfix_test(ctx, "(7 - 2) * 2", "10");
+    postfix_test(ctx, "7 / 2", "3.5");
+    postfix_test(ctx, "3 = 3", ".V.");
+    postfix_test(ctx, "3 != 2", ".V.");
 }
 
-int main(int argc, char* argv[]) {
-    fprintf(stderr, "%s %s " __DATE__ "\n\n", program_name, program_version);
-    fflush(stderr);
+int main() {
+    std::fprintf(stderr, "%s %s " __DATE__ "\n\n", program_name, program_version);
+    std::fflush(stderr);
 
-    /* Una asignación, esto se va a dejar de usar así como
-     * se hace acá. Creo */
-    PilaDeTablas.Apilar(new Tabla); /* new symbol table */
-    OE_Asignacion x;
-    x.NuevaAsignacion("y(1)", "1");
-    x.Preprocesar();
-    x.Ejecutar();
-    x.Despreprocesar();
+    dfd::Engine engine;
+    auto& ctx = engine.context();
+    ctx.pila().Apilar(std::make_unique<Tabla>());
 
-    make_tests();
+    {
+        OE_Asignacion x;
+        x.NuevaAsignacion("y(1)", "1");
+        x.Preprocesar(ctx);
+        x.Ejecutar(ctx);
+        x.Despreprocesar();
+    }
+
+    make_tests(ctx);
 
 #ifdef HAVE_READLINE
-    while (1) {
-        char* line;
-        line = readline(">>> ");
-        if (!line)
+    while (true) {
+        char* line = readline(">>> ");
+        if (!line) {
             break;
-        postfix_print(line);
-        free(line);
+        }
+        postfix_print(ctx, line);
+        std::free(line);
     }
 #else
-    printf(">>> ");
+    std::printf(">>> ");
     while (std::cin.getline(buffer, BUF_SIZE)) {
-        postfix_print(buffer);
-        printf(">>> ");
+        postfix_print(ctx, buffer);
+        std::printf(">>> ");
     }
 #endif
 
