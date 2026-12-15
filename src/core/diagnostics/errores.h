@@ -6,46 +6,39 @@
 
 #include <stdio.h>
 
-struct Mensaje
-{
-  char *Info;
-  TipoError Tipo;
-  Mensaje *Sig;
+struct Mensaje {
+    char* Info;
+    TipoError Tipo;
+    Mensaje* Sig;
 };
 
+class BuzonDeErrores {
+    char* IdentificadorAsociado;
+    Mensaje* Inicio;
+    bool HuboError;
 
-class BuzonDeErrores
-{
-    char *IdentificadorAsociado;
-    Mensaje *Inicio;
-    bool  HuboError;
+    void IntroducirError(const char* msg, TipoError UnError);
 
-  void  IntroducirError (const char *msg, TipoError UnError);
+  public:
+    BuzonDeErrores() {
+        Inicio = NULL;
+        IdentificadorAsociado = NULL;
+        HuboError = false;
+    }
 
-public:
+    void Error(TipoError UnError);
 
-    BuzonDeErrores ()
-  {
-    Inicio = NULL;
-    IdentificadorAsociado = NULL;
-    HuboError = false;
-  }
+    bool GetHuboError();
 
-  void Error (TipoError UnError);
+    char* GetIdentificadorAsociado();
 
-  bool GetHuboError ();
+    const char* GetErrorInfo();
 
-  char *GetIdentificadorAsociado ();
+    void SetIdentificadorAsociado(const char* Id);
 
-  const char *GetErrorInfo ();
+    void Vacear();
 
-  void SetIdentificadorAsociado (const char *Id);
-
-  void Vacear ();
-
-  ~BuzonDeErrores ();
-
+    ~BuzonDeErrores();
 };
-
 
 #endif

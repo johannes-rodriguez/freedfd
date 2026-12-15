@@ -14,7 +14,6 @@
 
     El archivo "bwcc32.dll" es propiedad de Borland.
 
-
 Licencia Pública GNU
 
 Esta es la conocida GNU Public License (GPL), versión 2 (de junio de
@@ -41,7 +40,6 @@ Copyright (C) 1989, 1991 Free Software Foundation, Inc.
 
 Se permite la copia y distribución de copias literales de este
 documento, pero no se permite su modificación.
-
 
   Preámbulo
 
@@ -99,7 +97,6 @@ libre de cualquiera, o no ser pedida.
 
 Los términos exactos y las condiciones para la copia, distribución y
 modificación se exponen a continuación.
-
 
   Términos y condiciones para la copia, distribución y modificación
 
@@ -321,7 +318,6 @@ modificación se exponen a continuación.
       todos los derivados de nuestro software libre y promover el que se
       comparta y reutilice el software en general.
 
-
   AUSENCIA DE GARANTÍA
 
   12. Como el programa se licencia libre de cargas, no se ofrece ninguna
@@ -349,7 +345,6 @@ modificación se exponen a continuación.
       daños.
 
 FIN DE TÉRMINOS Y CONDICIONES
-
 
   Apéndice: Cómo aplicar estos términos a sus nuevos programas.
 
@@ -419,5 +414,3 @@ programas propietarios. Si su programa es una biblioteca de subrutinas,
 puede considerar más útil el permitir el enlazado de aplicaciones
 propietarias con la biblioteca. Si este es el caso, use la Licencia
 Pública General de GNU para Bibliotecas en lugar de esta Licencia.
-
-

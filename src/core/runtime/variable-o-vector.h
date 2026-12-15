@@ -6,39 +6,35 @@
 
 #include <lista-expresiones.h>
 
-class VariableVector
-{
-  char *Identificador;
-  ListaExpresiones Lista;
-  unsigned int *VectorIndices;
+class VariableVector {
+    char* Identificador;
+    ListaExpresiones Lista;
+    unsigned int* VectorIndices;
 
-  void AlmacenaVectorInternal (char *);
+    void AlmacenaVectorInternal(char*);
 
-public:
+  public:
+    VariableVector() {
+        ContadorVariableVector++;
+        Identificador = 0;
+        VectorIndices = 0;
+    }
+    ~VariableVector() {
+        ContadorVariableVector--;
+        Vacear();
+    }
 
-  VariableVector ()
-  {
-    ContadorVariableVector++;
-    Identificador = 0;
-    VectorIndices = 0;
-  }
-   ~VariableVector ()
-  {
-    ContadorVariableVector--;
-    Vacear();
-  }
+    const char* GetIdentificador() { return Identificador; }
 
-  const char *GetIdentificador ()  {   return Identificador;  }
+    unsigned int* GetVectorIndices() { return VectorIndices; }
 
-  unsigned int *GetVectorIndices ()  { return VectorIndices; }
+    ListaExpresiones& GetLista() { return Lista; }
 
-  ListaExpresiones & GetLista ()  { return Lista; }
+    void EvaluaIndices();
 
-  void EvaluaIndices ();
+    void Vacear();
 
-  void Vacear ();
-
-  void AlmacenaVector (const char *);
+    void AlmacenaVector(const char*);
 };
 
 #endif

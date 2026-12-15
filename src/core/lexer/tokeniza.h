@@ -3,6 +3,6 @@
 
 #include <token.h>
 
-Token * GetPostfijo (const char *Expresion);
+Token* GetPostfijo(const char* Expresion);
 
 #endif

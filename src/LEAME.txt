@@ -14,13 +14,10 @@
 
     http://freedfd.freaks-unidos.net
 
-    
     También puede escribir a arhuaco@freaks-unidos.net, si quiere averiguar más
     sobre el proyecto FreeDFD.
 
-
     El archivo "bwcc32.dll" es propiedad de Borland.
-
 
  Español:
 
@@ -53,4 +50,3 @@
     You should have received a copy of the GNU General Public License along
     with this program; if not, write to the Free Software Foundation, Inc.,
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
-

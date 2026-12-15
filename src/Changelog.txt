@@ -7,7 +7,6 @@ FreeDfd 1.5.1:
   Now we can assign values to vectors.
  -- Nelson Castillo <arhuaco@freaks-unidos.net>, Sun May 21 2009
 
-
 FreeDFD (1.1-RC4)
 
   * Initial GPL release.

@@ -5,14 +5,12 @@
     Eduardo Daza Castillo <eduardodazacastillo@gmail.com>
     Fabián Cárdenas Varela <f_cardenas@yahoo.com>
 
-
     Precisamos de ajuda para terminar a nova versão, que funcionará em 
     GNU/Linux e Windows, e que incluirá muitas melhorias.
     Visite-nos em:
 
     http://freedfd.freaks-unidos.net
 
-    
     Também pode escrever para arhuaco@freaks-unidos.net, se quiser saber 
     mais sobre o projeto FreeDFD.
 
@@ -62,4 +60,3 @@
     You should have received a copy of the GNU General Public License along
     with this program; if not, write to the Free Software Foundation, Inc.,
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
-

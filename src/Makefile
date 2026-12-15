@@ -16,23 +16,21 @@ EXTRA_LIBS=  -lm
 EXTRA_LIBS += -lreadline
 CXXFLAGS += -DHAVE_READLINE
 
-
 SOURCES = main.cpp token.cpp errores.cpp operador.cpp \
-          tokeniza.cpp variables.cpp tabla-simbolos.cpp \
-          evaluacion.cpp funcion.cpp dfd-wrappers.cpp \
-          entorno-ejecucion.cpp arreglos.cpp lista-expresiones.cpp \
-          variable-o-vector.cpp  objetos-ejecucion.cpp
+        tokeniza.cpp variables.cpp tabla-simbolos.cpp \
+        evaluacion.cpp funcion.cpp dfd-wrappers.cpp \
+        entorno-ejecucion.cpp arreglos.cpp lista-expresiones.cpp \
+        variable-o-vector.cpp  objetos-ejecucion.cpp
 OBJECTS := $(patsubst %.cpp,%.o,$(SOURCES))
-HEADERS := $(filter-out main.h,$(patsubst %.cpp,%.h,$(SOURCES))) 
+HEADERS := $(filter-out main.h,$(patsubst %.cpp,%.h,$(SOURCES)))
 
-.SUFFIXES:      .o .cpp
+.SUFFIXES: .o .cpp
 .cpp.o : $(HEADERS)
-	$(CXX) $(CXXFLAGS) -c  -o $@ $<
-all:	$(PROGRAM)
+    $(CXX) $(CXXFLAGS) -c  -o $@ $<
+all: $(PROGRAM)
 $(PROGRAM): $(OBJECTS) $(HEADERS)
-	$(CXX) -o $(PROGRAM) $(OBJECTS) ${EXTRA_LIBS}
+    $(CXX) -o $(PROGRAM) $(OBJECTS) ${EXTRA_LIBS}
 
 clean:
-	rm -f $(OBJECTS)
-	rm -f $(PROGRAM)
-
+    rm -f $(OBJECTS)
+    rm -f $(PROGRAM)

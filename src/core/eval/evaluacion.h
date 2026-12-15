@@ -2,6 +2,6 @@
 #define __ANALIZA__H__
 #include <token.h>
 
-Token * EvaluaPostfijo (Token * Expresion);
+Token* EvaluaPostfijo(Token* Expresion);
 
 #endif

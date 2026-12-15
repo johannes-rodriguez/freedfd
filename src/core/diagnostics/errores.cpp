@@ -1,311 +1,258 @@
-/*
-  FreeDFD: Editor e intérprete de diagramas de flujo.
-  Copyright (C) 1997-2006
-  http://freedfd.freaks-unidos.net/
+#include "compat.h"
 
-  This program is free software; you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation; either version 2 of the License, or
-  (at your option) any later version.
-
-  This program is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-
-  You should have received a copy of the GNU General Public License along
-  with this program; if not, write to the Free Software Foundation, Inc.,
-  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
-*/
-
-
-#include <dfd.h>
 #include <dfd-wrappers.h>
+#include <dfd.h>
 #include <errores.h>
 #include <messages.h>
 #include <operador.h>
-
 #include <stdio.h>
 #include <string.h>
 
-void BuzonDeErrores::Vacear ()
-{
-  Mensaje *Aux;
+void BuzonDeErrores::Vacear() {
+    Mensaje* Aux;
 
-  while (Inicio)
-    {
-      Aux    = Inicio;
-      Inicio = Inicio->Sig;
+    while (Inicio) {
+        Aux = Inicio;
+        Inicio = Inicio->Sig;
 
-      delete[]  Aux->Info;
-      delete    Aux;
+        delete[] Aux->Info;
+        delete Aux;
     }
 
-  HuboError = false;
+    HuboError = false;
 
-  if (IdentificadorAsociado)
-    delete []IdentificadorAsociado;
+    if (IdentificadorAsociado)
+        delete[] IdentificadorAsociado;
 
-  IdentificadorAsociado = NULL;
+    IdentificadorAsociado = NULL;
 }
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 // TODO: ¿El último parámetro no sirve para algo? Si no, eliminarlo.
 
-void
-BuzonDeErrores::IntroducirError (const char *msg, TipoError UnError)
-{
-  Mensaje *NuevoError = new Mensaje;
+void BuzonDeErrores::IntroducirError(const char* msg, TipoError UnError) {
+    Mensaje* NuevoError = new Mensaje;
+    NuevoError->Tipo = UnError;
 
-  NuevoError->Tipo = UnError;
+    const std::size_t id_len = IdentificadorAsociado ? std::strlen(IdentificadorAsociado) : 0;
+    const std::size_t msg_len = std::strlen(msg);
+    const std::size_t total_len = id_len + (id_len ? 2 : 0) + msg_len + 1;
 
-  int len;
+    NuevoError->Info = new char[total_len];
+    NuevoError->Info[0] = '\0';
 
-  if (IdentificadorAsociado)
-    len = strlen (msg) + strlen(IdentificadorAsociado) + 3;
-  else
-    len = strlen (msg) + 3;
+    if (IdentificadorAsociado) {
+        std::strcpy(NuevoError->Info, IdentificadorAsociado);
+        std::strcat(NuevoError->Info, ": ");
+    }
+    std::strcat(NuevoError->Info, msg);
 
-  NuevoError->Info = new char[len];
-
-  if (IdentificadorAsociado)
-    strcpy(NuevoError->Info, IdentificadorAsociado);
-
-  strcat(NuevoError->Info, ": ");
-  strcat(NuevoError->Info, msg);
-
-  NuevoError->Sig = Inicio;
-  Inicio = NuevoError;
-
-  HuboError = true;
+    NuevoError->Sig = Inicio;
+    Inicio = NuevoError;
+    HuboError = true;
 }
 
-bool
-BuzonDeErrores::GetHuboError ()
-{
-  return HuboError;
+bool BuzonDeErrores::GetHuboError() {
+    return HuboError;
 }
 
-char *
-BuzonDeErrores::GetIdentificadorAsociado ()
-{
-  return IdentificadorAsociado;
+char* BuzonDeErrores::GetIdentificadorAsociado() {
+    return IdentificadorAsociado;
 }
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+void BuzonDeErrores::SetIdentificadorAsociado(const char* str) {
+    if (IdentificadorAsociado)
+        delete[] IdentificadorAsociado;
 
-void
-BuzonDeErrores::SetIdentificadorAsociado (const char *str)
-{
-  if (IdentificadorAsociado)
-    delete []IdentificadorAsociado;
-
-  IdentificadorAsociado = dfd_strdup(str);
+    IdentificadorAsociado = dfd_strdup(str);
 }
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+BuzonDeErrores::~BuzonDeErrores() {
+    Mensaje* Aux;
 
-BuzonDeErrores::~BuzonDeErrores ()
-{
-  Mensaje *Aux;
+    while (Inicio) {
+        Aux = Inicio;
+        Inicio = Inicio->Sig;
 
-  while (Inicio)
-    {
-      Aux = Inicio;
-      Inicio = Inicio->Sig;
-
-      delete[] Aux->Info;
-      delete   Aux;
+        delete[] Aux->Info;
+        delete Aux;
     }
 
-  if (IdentificadorAsociado)
-    delete[] IdentificadorAsociado;
+    if (IdentificadorAsociado)
+        delete[] IdentificadorAsociado;
 }
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+const char* BuzonDeErrores::GetErrorInfo() {
+    if (!Inicio)
+        IntroducirError(TXT_ERROR_INDEFINIDO " en BuzonDeErrores::GetErrorInfo", ERROR_INDEFINIDO);
 
-const char *
-BuzonDeErrores::GetErrorInfo ()
-{
-  if (!Inicio)
-     IntroducirError (TXT_ERROR_INDEFINIDO " en BuzonDeErrores::GetErrorInfo", ERROR_INDEFINIDO);
-
-  return Inicio->Info;
+    return Inicio->Info;
 }
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+void BuzonDeErrores::Error(TipoError UnError) {
 
-void
-BuzonDeErrores::Error (TipoError UnError)
-{
+    // TODO:
+    //      * -- Quitar los dos puntos iniciales en los mensajes
+    //      * -- Mejorar los mensajes
+    //      * -- Usar o quitar el punto final en todos
+    //      * -- Usar 'no válido' en lugar de 'ilegal'. En los estándares GNU
+    //           se especifica que el uso de 'ilegal' debe ser sólo para leyes.
+    //           ilegal para cosas que tienen que ver con leyes.
 
-// TODO:
-//      * -- Quitar los dos puntos iniciales en los mensajes 
-//      * -- Mejorar los mensajes 
-//      * -- Usar o quitar el punto final en todos
-//      * -- Usar 'no válido' en lugar de 'ilegal'. En los estándares GNU
-//           se especifica que el uso de 'ilegal' debe ser sólo para leyes.
-//           ilegal para cosas que tienen que ver con leyes.
-
-  switch (UnError)
-    {
+    switch (UnError) {
 
     case DESBORDAMIENTO:
-      IntroducirError (TXT_DESBORDAMIENTO, DESBORDAMIENTO);
-      break;
+        IntroducirError(TXT_DESBORDAMIENTO, DESBORDAMIENTO);
+        break;
 
     case DESBORDAMIENTO_NEGATIVO:
-      IntroducirError (TXT_DESBORDAMIENTO_NEGATIVO,  DESBORDAMIENTO_NEGATIVO);
-      break;
+        IntroducirError(TXT_DESBORDAMIENTO_NEGATIVO, DESBORDAMIENTO_NEGATIVO);
+        break;
 
     case LOS_TIPOS_NO_COINCIDEN:
-      IntroducirError (TXT_LOS_TIPOS_NO_COINCIDEN, LOS_TIPOS_NO_COINCIDEN);
-      break;
+        IntroducirError(TXT_LOS_TIPOS_NO_COINCIDEN, LOS_TIPOS_NO_COINCIDEN);
+        break;
 
     case ID_NO_ES_ARREGLO:
-      IntroducirError (TXT_ID_NO_ES_ARREGLO, ID_NO_ES_ARREGLO);
-      break;
+        IntroducirError(TXT_ID_NO_ES_ARREGLO, ID_NO_ES_ARREGLO);
+        break;
 
     case DIMENSION_NO_VALIDA:
-      IntroducirError (TXT_DIMENSION_NO_VALIDA, DIMENSION_NO_VALIDA);
-      break;
+        IntroducirError(TXT_DIMENSION_NO_VALIDA, DIMENSION_NO_VALIDA);
+        break;
 
     case CONSTANTE_NUMERICA_ILEGAL:
-      IntroducirError (TXT_CONSTANTE_NUMERICA_ILEGAL, CONSTANTE_NUMERICA_ILEGAL);
-      break;
+        IntroducirError(TXT_CONSTANTE_NUMERICA_ILEGAL, CONSTANTE_NUMERICA_ILEGAL);
+        break;
 
     case NOMBRE_VARIABLE_INCORRECTO:
-      IntroducirError (TXT_NOMBRE_VARIABLE_INCORRECTO, NOMBRE_VARIABLE_INCORRECTO);
-      break;
+        IntroducirError(TXT_NOMBRE_VARIABLE_INCORRECTO, NOMBRE_VARIABLE_INCORRECTO);
+        break;
 
     case FUNCION_REQUIERE_PARAMETRO:
-      IntroducirError (TXT_FUNCION_REQUIERE_PARAMETRO, FUNCION_REQUIERE_PARAMETRO);
-      break;
+        IntroducirError(TXT_FUNCION_REQUIERE_PARAMETRO, FUNCION_REQUIERE_PARAMETRO);
+        break;
 
     case FALTA_OPERADOR:
-      IntroducirError (TXT_FALTA_OPERADOR, FALTA_OPERADOR);
-      break;
+        IntroducirError(TXT_FALTA_OPERADOR, FALTA_OPERADOR);
+        break;
 
     case CADENA_INDETERMINADA:
-      IntroducirError (TXT_CADENA_INDETERMINADA,  CADENA_INDETERMINADA);
-      break;
+        IntroducirError(TXT_CADENA_INDETERMINADA, CADENA_INDETERMINADA);
+        break;
 
     case CONSTANTE_LOGICA_ILEGAL:
-      IntroducirError (TXT_CONSTANTE_LOGICA_ILEGAL, CONSTANTE_LOGICA_ILEGAL);
-      break;
+        IntroducirError(TXT_CONSTANTE_LOGICA_ILEGAL, CONSTANTE_LOGICA_ILEGAL);
+        break;
 
     case OPERADOR_LOGICO_ILEGAL:
-      IntroducirError (TXT_OPERADOR_LOGICO_ILEGAL, OPERADOR_LOGICO_ILEGAL);
-      break;
+        IntroducirError(TXT_OPERADOR_LOGICO_ILEGAL, OPERADOR_LOGICO_ILEGAL);
+        break;
 
     case FALTA_OPERANDO:
-      IntroducirError (TXT_FALTA_OPERANDO, FALTA_OPERANDO);
-      break;
+        IntroducirError(TXT_FALTA_OPERANDO, FALTA_OPERANDO);
+        break;
 
     case OPERADOR_ILEGAL:
-      IntroducirError (TXT_OPERADOR_ILEGAL, OPERADOR_ILEGAL);
-      break;
+        IntroducirError(TXT_OPERADOR_ILEGAL, OPERADOR_ILEGAL);
+        break;
 
     case CARACTER_ILEGAL:
-      IntroducirError (TXT_CARACTER_ILEGAL, CARACTER_ILEGAL);
-      break;
+        IntroducirError(TXT_CARACTER_ILEGAL, CARACTER_ILEGAL);
+        break;
 
     case CERRADO_PARENTESIS_NO_ABIERTO:
-      IntroducirError (TXT_CERRADO_PARENTESIS_NO_ABIERTO, CERRADO_PARENTESIS_NO_ABIERTO);
-      break;
+        IntroducirError(TXT_CERRADO_PARENTESIS_NO_ABIERTO, CERRADO_PARENTESIS_NO_ABIERTO);
+        break;
 
     case ABIERTO_PARENTESIS_NO_CERRADO:
-      IntroducirError (TXT_ABIERTO_PARENTESIS_NO_CERRADO, ABIERTO_PARENTESIS_NO_CERRADO);
-      break;
+        IntroducirError(TXT_ABIERTO_PARENTESIS_NO_CERRADO, ABIERTO_PARENTESIS_NO_CERRADO);
+        break;
 
     case LLAMADO_DE_FUNCION_NO_VALIDO:
-      IntroducirError (TXT_LLAMADO_DE_FUNCION_NO_VALIDO,   LLAMADO_DE_FUNCION_NO_VALIDO);
-      break;
+        IntroducirError(TXT_LLAMADO_DE_FUNCION_NO_VALIDO, LLAMADO_DE_FUNCION_NO_VALIDO);
+        break;
 
     case VARIABLE_NO_INICIALIZADA:
-      IntroducirError (TXT_VARIABLE_NO_INICIALIZADA, VARIABLE_NO_INICIALIZADA);
-      break;
+        IntroducirError(TXT_VARIABLE_NO_INICIALIZADA, VARIABLE_NO_INICIALIZADA);
+        break;
 
     case VARIABLE_NO_EXISTE:
-      IntroducirError (TXT_VARIABLE_NO_EXISTE, VARIABLE_NO_EXISTE);
-      break;
+        IntroducirError(TXT_VARIABLE_NO_EXISTE, VARIABLE_NO_EXISTE);
+        break;
 
     case DIVISION_POR_CERO:
-      IntroducirError (TXT_DIVISION_POR_CERO, DIVISION_POR_CERO);
-      break;
+        IntroducirError(TXT_DIVISION_POR_CERO, DIVISION_POR_CERO);
+        break;
 
     case INDICES:
-      IntroducirError (TXT_INDICES, INDICES);
-      break;
+        IntroducirError(TXT_INDICES, INDICES);
+        break;
 
     case ILEGAL_COMA_O_CADENA_VACIA:
-      IntroducirError (TXT_ILEGAL_COMA_O_CADENA_VACIA, ILEGAL_COMA_O_CADENA_VACIA);
-      break;
+        IntroducirError(TXT_ILEGAL_COMA_O_CADENA_VACIA, ILEGAL_COMA_O_CADENA_VACIA);
+        break;
 
     case SOLO_VARIABLES:
-      IntroducirError (TXT_SOLO_VARIABLES, SOLO_VARIABLES);
-      break;
-
+        IntroducirError(TXT_SOLO_VARIABLES, SOLO_VARIABLES);
+        break;
 
     case NO_INDICES:
-      IntroducirError (TXT_NO_INDICES, NO_INDICES);
-      break;
+        IntroducirError(TXT_NO_INDICES, NO_INDICES);
+        break;
 
     case TIPO_DEBE_SER_LOGICO:
-      IntroducirError (TXT_TIPO_DEBE_SER_LOGICO, TIPO_DEBE_SER_LOGICO);
-      break;
+        IntroducirError(TXT_TIPO_DEBE_SER_LOGICO, TIPO_DEBE_SER_LOGICO);
+        break;
 
     case VINICIAL_CONTADOR:
-      IntroducirError (TXT_VINICIAL_CONTADOR,  VINICIAL_CONTADOR);
-      break;
+        IntroducirError(TXT_VINICIAL_CONTADOR, VINICIAL_CONTADOR);
+        break;
 
     case VFINAL_CONTADOR:
-      IntroducirError (TXT_VFINAL_CONTADOR,  VFINAL_CONTADOR);
-      break;
+        IntroducirError(TXT_VFINAL_CONTADOR, VFINAL_CONTADOR);
+        break;
 
     case INCREMENTO_CONSTANTE:
-      IntroducirError (TXT_INCREMENTO_CONSTANTE,  INCREMENTO_CONSTANTE);
-      break;
+        IntroducirError(TXT_INCREMENTO_CONSTANTE, INCREMENTO_CONSTANTE);
+        break;
 
     case CONTADOR_REAL:
-      IntroducirError (TXT_CONTADOR_REAL, CONTADOR_REAL);
-      break;
+        IntroducirError(TXT_CONTADOR_REAL, CONTADOR_REAL);
+        break;
 
     case LIMITE_REAL:
-      IntroducirError (TXT_LIMITE_REAL, LIMITE_REAL);
-      break;
+        IntroducirError(TXT_LIMITE_REAL, LIMITE_REAL);
+        break;
 
     case PARAMETRO_NO_VARIABLE:
-      IntroducirError (TXT_PARAMETRO_NO_VARIABLE,  PARAMETRO_NO_VARIABLE);
-      break;
+        IntroducirError(TXT_PARAMETRO_NO_VARIABLE, PARAMETRO_NO_VARIABLE);
+        break;
 
     case ILEGAL_NOMBRE_SUBPROGRAMA:
-      IntroducirError (TXT_ILEGAL_NOMBRE_SUBPROGRAMA, ILEGAL_NOMBRE_SUBPROGRAMA);
-      break;
+        IntroducirError(TXT_ILEGAL_NOMBRE_SUBPROGRAMA, ILEGAL_NOMBRE_SUBPROGRAMA);
+        break;
 
     case PARAMETRO_REPETIDO:
-      IntroducirError (TXT_PARAMETRO_REPETIDO, PARAMETRO_REPETIDO);
-      break;
+        IntroducirError(TXT_PARAMETRO_REPETIDO, PARAMETRO_REPETIDO);
+        break;
 
     case SUBPROGRAMA_NO_EXISTE:
-      IntroducirError (TXT_SUBPROGRAMA_NO_EXISTE, SUBPROGRAMA_NO_EXISTE);
-      break;
+        IntroducirError(TXT_SUBPROGRAMA_NO_EXISTE, SUBPROGRAMA_NO_EXISTE);
+        break;
     case SUBPROGRAMA_REPETIDO:
-      IntroducirError (TXT_SUBPROGRAMA_REPETIDO, SUBPROGRAMA_REPETIDO);
-      break;
+        IntroducirError(TXT_SUBPROGRAMA_REPETIDO, SUBPROGRAMA_REPETIDO);
+        break;
 
     case MUCHOS_ARGUMENTOS:
-      IntroducirError (TXT_MUCHOS_ARGUMENTOS, MUCHOS_ARGUMENTOS);
-      break;
+        IntroducirError(TXT_MUCHOS_ARGUMENTOS, MUCHOS_ARGUMENTOS);
+        break;
 
     case POCOS_ARGUMENTOS:
-      IntroducirError (TXT_POCOS_ARGUMENTOS, POCOS_ARGUMENTOS);
-      break;
+        IntroducirError(TXT_POCOS_ARGUMENTOS, POCOS_ARGUMENTOS);
+        break;
 
     default:
-      IntroducirError (TXT_ERROR_INDEFINIDO, ERROR_INDEFINIDO);
-      break;
+        IntroducirError(TXT_ERROR_INDEFINIDO, ERROR_INDEFINIDO);
+        break;
     }
 }
-

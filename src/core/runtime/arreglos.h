@@ -3,6 +3,6 @@
 
 #include <token.h>
 
-void AccesoArreglo (Token ** Pila, int Dim);
+void AccesoArreglo(Token** Pila, int Dim);
 
 #endif
