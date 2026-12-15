@@ -1,20 +1,22 @@
-#ifndef __VARIABLE__H__
-#define __VARIABLE__H__
+#ifndef FREEDFD_CORE_RUNTIME_VARIABLES_H
+#define FREEDFD_CORE_RUNTIME_VARIABLES_H
 
-#include <dfd.h>
-#include <token.h>
-// #include <tabla-simbolos.h>
+#include "dfd.h"
+#include "numeric.h"
+#include "token.h"
 
 class CampoVariable {
     TipoDato Tipo;
     int Dimension;
+
     struct Cajita {
-        Cajita() { ContadorCajita++; }
+        Cajita() : Indices(nullptr), DatoReal(0.0), Sig(nullptr) { ContadorCajita++; }
         ~Cajita() { ContadorCajita--; }
+
         unsigned int* Indices;
         union {
             char* DatoStr;
-            long double DatoReal;
+            dfd::Real DatoReal;
             bool DatoLogico;
         };
         Cajita* Sig;
@@ -22,14 +24,13 @@ class CampoVariable {
 
   public:
     CampoVariable(Token* UnToken, unsigned* Indices, int Dim, const char* Id);
-    Token* Leer(unsigned* Indices, int Dim, char* Id);
+    Token* Leer(unsigned* Indices, int Dim, const char* Id);
     void AsignarValor(Token* UnToken, unsigned* Indices, int Dim, const char* Id);
     ~CampoVariable();
-    TipoDato GetTipo() { return Tipo; }
+    TipoDato GetTipo() const { return Tipo; }
 };
 
 class Variable {
-
     char* Identificador;
     CampoVariable* Campo;
     TipoDato Tipo;
@@ -45,17 +46,17 @@ class Variable {
     void AsignarValor(Token* UnToken, unsigned* Indices, int Dim);
     Token* Leer(unsigned* Indices, int Dim);
 
-    TipoDato GetTipo() { return Tipo; }
-    bool GetFP() { return FP; }
-    bool GetFU() { return FU; }
-    Variable* GetVengoDe() { return VengoDe; }
-    Variable* GetSig() { return Sig; }
-    Variable* GetPrimerPadre() { return PrimerPadre; }
+    TipoDato GetTipo() const { return Tipo; }
+    bool GetFP() const { return FP; }
+    bool GetFU() const { return FU; }
+    Variable* GetVengoDe() const { return VengoDe; }
+    Variable* GetSig() const { return Sig; }
+    Variable* GetPrimerPadre() const { return PrimerPadre; }
 
-    CampoVariable* GetCampo() { return Campo; }
+    CampoVariable* GetCampo() const { return Campo; }
     void SetCampo(CampoVariable* UnCampo) { Campo = UnCampo; }
 
-    char* GetIdentificador() { return Identificador; }
+    char* GetIdentificador() const { return Identificador; }
     void SetSig(Variable* UnSig) { Sig = UnSig; }
     void SetFP(bool UnFP) { FP = UnFP; }
     void SetFU(bool UnFU) { FU = UnFU; }
@@ -64,4 +65,4 @@ class Variable {
     ~Variable();
 };
 
-#endif
+#endif // FREEDFD_CORE_RUNTIME_VARIABLES_H

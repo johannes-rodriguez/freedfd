@@ -1,188 +1,167 @@
-#include <dfd-wrappers.h>
-#include <dfd.h>
-#include <entorno-ejecucion.h>
-#include <errores.h>
-#include <string.h>
-#include <token.h>
-#include <variables.h>
+#include "variables.h"
+
+#include "dfd-wrappers.h"
+#include "dfd.h"
+#include "entorno-ejecucion.h"
+#include "errores.h"
+#include "numeric.h"
+#include "token.h"
+
+#include <cstring>
 
 void CampoVariable::AsignarValor(Token* UnToken, unsigned* Indices, int Dim, const char* Id) {
+    bool valido = true;
 
-    int ResultadoInsercion = 1;
     if (UnToken->GetTipoDato() != Tipo) {
         Buzon.SetIdentificadorAsociado(Id);
         Buzon.Error(LOS_TIPOS_NO_COINCIDEN);
-        ResultadoInsercion = 0;
+        valido = false;
     }
     if (Dim != Dimension) {
+        Buzon.SetIdentificadorAsociado(Id);
         if (!Dimension) {
-            Buzon.SetIdentificadorAsociado(Id);
             Buzon.Error(ID_NO_ES_ARREGLO);
         } else {
-            Buzon.SetIdentificadorAsociado(Id);
             Buzon.Error(DIMENSION_NO_VALIDA);
         }
-        ResultadoInsercion = 0;
+        valido = false;
     }
-    if (!ResultadoInsercion)
+    if (!valido) {
         return;
-
-    // No se encontro errores de tipo ni de dimension
+    }
 
     Cajita* AsignarEn = Inicio;
-
     for (; AsignarEn; AsignarEn = AsignarEn->Sig) {
         bool EsEste = true;
-        for (int i = 0; i < Dimension; ++i)
+        for (int i = 0; i < Dimension; ++i) {
             if (Indices[i] != AsignarEn->Indices[i]) {
                 EsEste = false;
                 break;
             }
-        if (EsEste)
+        }
+        if (EsEste) {
             break;
+        }
     }
-    // No se encontro la posicion
+
+    // No se encontró la posición: crear nueva cajita
     if (!AsignarEn) {
         AsignarEn = new Cajita;
-        if (Dimension) {
-            AsignarEn->Indices = new unsigned int[Dimension];
+        if (Dimension > 0) {
+            AsignarEn->Indices = new unsigned int[static_cast<std::size_t>(Dimension)];
+            for (int i = 0; i < Dimension; ++i) {
+                AsignarEn->Indices[i] = Indices[i];
+            }
         }
         AsignarEn->Sig = Inicio;
         Inicio = AsignarEn;
+
         if (Tipo == STRING) {
-            AsignarEn->DatoStr = new char[strlen(UnToken->GetDatoStr()) + 1];
-            strcpy(AsignarEn->DatoStr, UnToken->GetDatoStr());
-        } else
+            AsignarEn->DatoStr = dfd_strdup(UnToken->GetDatoStr());
+        } else if (Tipo == REAL) {
             AsignarEn->DatoReal = UnToken->GetDatoReal();
-        for (int i = 0; i < Dimension; ++i)
-            AsignarEn->Indices[i] = Indices[i];
+        } else {
+            AsignarEn->DatoLogico = UnToken->GetDatoLogico();
+        }
         return;
     }
-    //      Se va a asignar en una posicion ya existente
+
+    // Se asigna en una posición ya existente
     if (Tipo == STRING) {
-        if (AsignarEn->DatoStr)
-            delete[] AsignarEn->DatoStr;
-        AsignarEn->DatoStr = new char[strlen(UnToken->GetDatoStr()) + 1];
-        strcpy(AsignarEn->DatoStr, UnToken->GetDatoStr());
-    } else
+        delete[] AsignarEn->DatoStr;
+        AsignarEn->DatoStr = dfd_strdup(UnToken->GetDatoStr());
+    } else if (Tipo == REAL) {
         AsignarEn->DatoReal = UnToken->GetDatoReal();
-
-    return;
+    } else {
+        AsignarEn->DatoLogico = UnToken->GetDatoLogico();
+    }
 }
 
-CampoVariable::CampoVariable(Token* UnToken, unsigned* Indices, int Dim, const char* Id) {
-    ContadorCampoVariable++; // Depuracion
-    Inicio = 0;
-    Dimension = Dim;
-    Tipo = UnToken->GetTipoDato();
+CampoVariable::CampoVariable(Token* UnToken, unsigned* Indices, int Dim, const char* Id)
+    : Tipo(UnToken->GetTipoDato()), Dimension(Dim), Inicio(nullptr) {
+    ContadorCampoVariable++;
     AsignarValor(UnToken, Indices, Dim, Id);
-    // Aqui no se necesita saber el valor de retorno de AsignarValor
 }
 
-// Esta funcion accede a un elemento del arreglo cuya posicion esta
-// especificada por el parametro Indices. Devuelve un puntero a un Token
-// con el valor del elemento.
-
-Token* CampoVariable::Leer(unsigned* Indices, int Dim, char* Id) {
+Token* CampoVariable::Leer(unsigned* Indices, int Dim, const char* Id) {
     Cajita* LeerDe = Inicio;
     if (Dim != Dimension) {
         Buzon.SetIdentificadorAsociado(Id);
-        if (Dimension)
+        if (Dimension) {
             Buzon.Error(DIMENSION_NO_VALIDA);
-        else
+        } else {
             Buzon.Error(ID_NO_ES_ARREGLO);
-        return 0;
+        }
+        return nullptr;
     }
-    if (Indices)
+
+    if (Indices) {
         for (; LeerDe; LeerDe = LeerDe->Sig) {
             bool EsEste = true;
-            for (int i = 0; i < Dimension; ++i)
+            for (int i = 0; i < Dimension; ++i) {
                 if (Indices[i] != LeerDe->Indices[i]) {
                     EsEste = false;
                     break;
                 }
-            if (EsEste)
+            }
+            if (EsEste) {
                 break;
+            }
         }
-    Token* Nuevo;
+    }
+
+    Token* Nuevo = nullptr;
     if (Tipo == STRING) {
-        const char* CadenaParaToken = (LeerDe) ? LeerDe->DatoStr : "\x01 BASURA \x01";
+        const char* CadenaParaToken = LeerDe ? LeerDe->DatoStr : "\x01 BASURA \x01";
         Nuevo = new Token(CadenaParaToken, OPERANDO, CONSTANTE);
-        if (Buzon.GetHuboError() == true) {
-            delete Nuevo;
-            return 0;
-        }
-        return Nuevo;
-    }
-    if (Tipo == REAL) {
-        long double RealParaToken = (LeerDe) ? LeerDe->DatoReal : 99999.99999L;
+    } else if (Tipo == REAL) {
+        const dfd::Real RealParaToken = LeerDe ? LeerDe->DatoReal : 99999.99999;
         Nuevo = new Token(RealParaToken, OPERANDO, CONSTANTE);
-        if (Buzon.GetHuboError() == true) {
-            delete Nuevo;
-            return 0;
-        }
-        return Nuevo;
+    } else {
+        const bool LogicoParaToken = LeerDe ? LeerDe->DatoLogico : false;
+        Nuevo = new Token(LogicoParaToken, OPERANDO, CONSTANTE);
     }
-    bool LogicoParaToken = (LeerDe) ? LeerDe->DatoLogico : false;
-    Nuevo = new Token(LogicoParaToken, OPERANDO, CONSTANTE);
-    if (Buzon.GetHuboError() == true) {
+
+    if (Buzon.GetHuboError()) {
         delete Nuevo;
-        return 0;
+        return nullptr;
     }
     return Nuevo;
 }
 
-// Destruye el vector disperso y la memoria reservada por cada elemento
-// en caso de Tipo==STRING
-
 CampoVariable::~CampoVariable() {
-    ContadorCampoVariable--; // Depuracion
+    ContadorCampoVariable--;
 
     while (Inicio) {
         Cajita* Aux = Inicio->Sig;
-        if (Tipo == STRING)
-            if (Inicio->DatoStr)
-                delete[] Inicio->DatoStr;
-        if (Dimension)
-            if (Inicio->Indices)
-                delete[] Inicio->Indices;
+        if (Tipo == STRING && Inicio->DatoStr) {
+            delete[] Inicio->DatoStr;
+        }
+        if (Dimension > 0 && Inicio->Indices) {
+            delete[] Inicio->Indices;
+        }
         delete Inicio;
         Inicio = Aux;
     }
 }
 
-Variable::Variable(const char* Id, Token* UnToken, Variable* Vengo, unsigned* Indices, int Dim) {
+Variable::Variable(const char* Id, Token* UnToken, Variable* Vengo, unsigned* Indices, int Dim)
+    : Identificador(dfd_strdup(Id)), Campo(nullptr), Tipo(UnToken->GetTipoDato()), FP(false),
+      FU(false), VengoDe(Vengo), PrimerPadre(Vengo ? Vengo->PrimerPadre : this), Sig(nullptr) {
     ContadorVariable++;
-    Identificador = new char[strlen(Id) + 1];
-    strcpy(Identificador, Id);
     Campo = new CampoVariable(UnToken, Indices, Dim, Id);
-    if (Buzon.GetHuboError() == true) {
+    if (Buzon.GetHuboError()) {
         delete Campo;
-        delete[] Identificador;
+        Campo = nullptr;
         return;
     }
-    Tipo = UnToken->GetTipoDato();
     FU = true;
-    FP = false;
-    VengoDe = Vengo;
-
-    if (!VengoDe)
-        PrimerPadre = this;
-    else
-        PrimerPadre = VengoDe->PrimerPadre;
 }
 
-Variable::Variable(const char* Id, Variable* Vengo) {
+Variable::Variable(const char* Id, Variable* Vengo)
+    : Identificador(dfd_strdup(Id)), Campo(nullptr), Tipo(REAL), FP(false), FU(false),
+      VengoDe(Vengo), PrimerPadre(Vengo ? Vengo->PrimerPadre : this), Sig(nullptr) {
     ContadorVariable++;
-    Identificador = dfd_strdup(Id);
-    FU = false;
-    FP = false;
-    VengoDe = Vengo;
-
-    if (!VengoDe)
-        PrimerPadre = this;
-    else
-        PrimerPadre = VengoDe->PrimerPadre;
 }
 
 Variable::~Variable() {
@@ -191,24 +170,23 @@ Variable::~Variable() {
 }
 
 void Variable::AsignarValor(Token* UnToken, unsigned* Indices, int Dim) {
-    if (FU)
+    if (FU) {
         Campo->AsignarValor(UnToken, Indices, Dim, Identificador);
-    else {
+    } else {
         Campo = new CampoVariable(UnToken, Indices, Dim, Identificador);
         FU = true;
         Tipo = Campo->GetTipo();
-        if (FP)
+        if (FP) {
             ActualizarVariables(this);
+        }
     }
-
-    return;
 }
 
 Token* Variable::Leer(unsigned* Indices, int Dim) {
     if (!FU) {
         Buzon.SetIdentificadorAsociado(Identificador);
         Buzon.Error(VARIABLE_NO_INICIALIZADA);
-        return 0;
+        return nullptr;
     }
     return Campo->Leer(Indices, Dim, Identificador);
 }

@@ -1,10 +1,19 @@
-#ifndef __DFD__H__
-#define __DFD__H__
+#ifndef FREEDFD_UTILS_DFD_H
+#define FREEDFD_UTILS_DFD_H
 
-#define ASSERT
-
+// Respeta las definiciones de idioma enviadas desde CMakeLists.txt
+// y usa español como idioma por defecto si no se definió ninguno.
+#if !defined(__DFD__SPANISH__) && !defined(__DFD__PORTUGUESE__)
 #define __DFD__SPANISH__ 1
+#endif
+
+#ifndef __DFD__SPANISH__
+#define __DFD__SPANISH__ 0
+#endif
+
+#ifndef __DFD__PORTUGUESE__
 #define __DFD__PORTUGUESE__ 0
+#endif
 
 extern const char* program_name;
 
@@ -25,7 +34,7 @@ enum TipoError {
     FUNCION_REQUIERE_PARAMETRO,
     FALTA_OPERADOR,
     CERRADO_PARENTESIS_NO_ABIERTO,
-    CADENA_INDETERMINADA, /*OPERADOR_ILEGAL_DE_CADENA, */
+    CADENA_INDETERMINADA,
     CONSTANTE_LOGICA_ILEGAL,
     OPERADOR_LOGICO_ILEGAL,
     FALTA_OPERANDO,
@@ -33,14 +42,13 @@ enum TipoError {
     CARACTER_ILEGAL,
     ABIERTO_PARENTESIS_NO_CERRADO,
     LLAMADO_DE_FUNCION_NO_VALIDO,
-
-    /*COMA_ILEGAL, */ ERROR_INDEFINIDO,
+    ERROR_INDEFINIDO,
     DESBORDAMIENTO,
     DESBORDAMIENTO_NEGATIVO,
     VARIABLE_NO_EXISTE,
     VARIABLE_NO_INICIALIZADA,
     DIVISION_POR_CERO,
-    /*SUBINDICE_NO_VALIDO, */ INDICES,
+    INDICES,
     ILEGAL_COMA_O_CADENA_VACIA,
     SOLO_VARIABLES,
     NO_INDICES,
@@ -60,9 +68,10 @@ enum TipoError {
     PARAMETRO_NO_VARIABLE
 };
 
-/* shared symbols */
+/* Símbolos globales compartidos (definidos en src/core/runtime/global_state.cpp) */
 class BuzonDeErrores;
 extern BuzonDeErrores Buzon;
+
 extern int ContadorCajita;
 extern int ContadorCampoVariable;
 extern int ContadorVariable;
@@ -73,12 +82,12 @@ extern int ContadorVariableVector;
 
 class EstadoPrograma {
   public:
-    EstadoPrograma() { AngulosEnGrados = true; }
-    bool AngulosEnGrados;
+    EstadoPrograma() = default;
+    bool AngulosEnGrados = true;
 };
 extern EstadoPrograma Estado;
 
 class PilaDeTablas;
-extern PilaDeTablas PilaDeTablas;
+extern class PilaDeTablas PilaDeTablas;
 
-#endif
+#endif // FREEDFD_UTILS_DFD_H

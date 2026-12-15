@@ -1,19 +1,18 @@
+#include "errores.h"
+#include "evaluacion.h"
 #include "numeric.h"
 #include "token.h"
 #include "tokeniza.h"
-#include "evaluacion.h"
-#include "errores.h"
 
 #include <cassert>
 #include <cmath>
 #include <iostream>
 
-static void check_expr_real(const char *expr, dfd::Real expected, dfd::Real eps = 1e-12)
-{
+static void check_expr_real(const char* expr, dfd::Real expected, dfd::Real eps = 1e-12) {
     Buzon.Vacear();
-    Token *post = GetPostfijo(expr);
+    Token* post = GetPostfijo(expr);
     assert(post != nullptr && !Buzon.GetHuboError());
-    Token *res = EvaluaPostfijo(post);
+    Token* res = EvaluaPostfijo(post);
     LiberarListaToken(post);
     assert(res != nullptr && !Buzon.GetHuboError());
     assert(res->GetTipoDato() == REAL);
@@ -21,13 +20,11 @@ static void check_expr_real(const char *expr, dfd::Real expected, dfd::Real eps 
     delete res;
 }
 
-static void check_expr_error(const char *expr)
-{
+static void check_expr_error(const char* expr) {
     Buzon.Vacear();
-    Token *post = GetPostfijo(expr);
-    if (!Buzon.GetHuboError() && post)
-    {
-        Token *res = EvaluaPostfijo(post);
+    Token* post = GetPostfijo(expr);
+    if (!Buzon.GetHuboError() && post) {
+        Token* res = EvaluaPostfijo(post);
         LiberarListaToken(post);
         delete res;
     }
@@ -35,8 +32,7 @@ static void check_expr_error(const char *expr)
     Buzon.Vacear();
 }
 
-int main()
-{
+int main() {
     // 1. Verificación de unidad IEEE 754
     dfd::Real out = 0.0;
     assert(dfd::numeric::sin_val(180.0, true, out) == dfd::numeric::MathStatus::Ok && out == 0.0);

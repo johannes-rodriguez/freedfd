@@ -1,6 +1,8 @@
 #ifndef __FUNCION__H__
 #define __FUNCION__H__
 
+#include "token.h"
+
 // Generado con:
 // cat funcion.cpp | perl -nwe 'if (/\w+\s*\(\s*Token\s*\*/){chomp; print "void $_;\n"}' > funcion.h
 // y algo de edición manual.

@@ -1,43 +1,46 @@
-#include <dfd.h>
-#include <errores.h>
-#include <lista-expresiones.h>
-#include <string.h>
-#include <token.h>
-#include <tokeniza.h>
+#include "lista-expresiones.h"
+
+#include "compat.h"
+#include "dfd.h"
+#include "errores.h"
+#include "token.h"
+#include "tokeniza.h"
+
+#include <cstddef>
+#include <cstring>
 
 void ListaExpresiones::OE_SubPrograma_RevisarParametros() {
-    Nodo *p1, *p2;
-
-    for (p1 = Inicio; p1; p1 = p1->Sig) {
+    for (Nodo* p1 = Inicio; p1; p1 = p1->Sig) {
         Token* Aux = p1->Expresion;
-        if ((Aux->GetTipoAlmacenamiento() != VARIABLE) || (Aux->GetSig())) {
+        if ((Aux->GetTipoAlmacenamiento() != VARIABLE) || (Aux->GetSig() != nullptr)) {
             Buzon.Error(PARAMETRO_ILEGAL);
             return;
         }
     }
 
-    for (p1 = Inicio; p1; p1 = p1->Sig) {
+    for (Nodo* p1 = Inicio; p1; p1 = p1->Sig) {
         Token* q1 = p1->Expresion;
-        for (p2 = p1->Sig; p2; p2 = p2->Sig) {
+        for (Nodo* p2 = p1->Sig; p2; p2 = p2->Sig) {
             Token* q2 = p2->Expresion;
-            if (!strcasecmp(q1->GetDatoStr(), q2->GetDatoStr())) {
+            if (dfd::compat::str_icmp(q1->GetDatoStr(), q2->GetDatoStr()) == 0) {
                 Buzon.SetIdentificadorAsociado(q2->GetDatoStr());
                 Buzon.Error(PARAMETRO_REPETIDO);
                 return;
             }
         }
     }
-    return;
 }
 
 void ListaExpresiones::Insertar(Token* t) {
     Nodo* Nuevo = new Nodo;
     Nuevo->Expresion = t;
-    Nuevo->Sig = 0;
-    if (!Inicio)
+    Nuevo->Sig = nullptr;
+
+    if (!Inicio) {
         Inicio = Nuevo;
-    else
+    } else {
         Ultimo->Sig = Nuevo;
+    }
     Ultimo = Nuevo;
     Iterador = Inicio;
     ++NItems;
@@ -51,7 +54,9 @@ void ListaExpresiones::Vacear() {
         delete Temp;
     }
     NItems = 0;
-    Inicio = NULL;
+    Inicio = nullptr;
+    Iterador = nullptr;
+    Ultimo = nullptr;
 }
 
 void ListaExpresiones::GetListaExpresiones(char* Str) {
@@ -61,35 +66,33 @@ void ListaExpresiones::GetListaExpresiones(char* Str) {
     }
 
     int Parent = 0;
-    int IniChar = 0;
-    int Largo = strlen(Str);
-    int ActualChar;
+    std::size_t IniChar = 0;
+    const std::size_t Largo = std::strlen(Str);
     int EsCadena = 0;
-    for (ActualChar = 0; ActualChar <= Largo; ++ActualChar) {
+
+    for (std::size_t ActualChar = 0; ActualChar <= Largo; ++ActualChar) {
         char& Casilla = Str[ActualChar];
-        if (Casilla == '(' && !EsCadena)
+        if (Casilla == '(' && !EsCadena) {
             ++Parent;
-        else if (Casilla == ')' && !EsCadena)
+        } else if (Casilla == ')' && !EsCadena) {
             --Parent;
-        else if (Casilla == '\'')
+        } else if (Casilla == '\'') {
             EsCadena = 1 - EsCadena;
-        else if (Casilla == 0 || (Casilla == ',' && !Parent && !EsCadena)) {
-            char Temp = Casilla;
-            Casilla = 0;
-            // VentanaPrincipal->MessageBox( Str+IniChar,"" );
+        } else if (Casilla == '\0' || (Casilla == ',' && !Parent && !EsCadena)) {
+            const char Temp = Casilla;
+            Casilla = '\0';
             Token* t = GetPostfijo(Str + IniChar);
             Casilla = Temp;
-            IniChar = 1 + ActualChar;
-            if (Buzon.GetHuboError())
+            IniChar = ActualChar + 1;
+
+            if (Buzon.GetHuboError()) {
                 return;
+            }
             if (!t) {
-                // Uso ilegal de la coma o cadena vacía
-                // Un error pa'l buzón
                 Buzon.Error(ILEGAL_COMA_O_CADENA_VACIA);
                 return;
             }
             Insertar(t);
         }
     }
-    return;
 }

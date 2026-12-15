@@ -4,6 +4,8 @@
 // En este archivo de define la clase que se usa para guardar los errores
 // que se producen en la ejecución, y en la evaluación de expresiones.
 
+#include "dfd.h"
+
 #include <stdio.h>
 
 struct Mensaje {

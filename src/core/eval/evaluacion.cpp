@@ -1,36 +1,37 @@
-#include <arreglos.h>
-#include <assert.h>
-#include <dfd.h>
-#include <entorno-ejecucion.h>
-#include <errores.h>
-#include <evaluacion.h>
-#include <funcion.h>
-#include <stdlib.h>
-#include <string.h>
-#include <token.h>
+#include "evaluacion.h"
+
+#include "arreglos.h"
+#include "compat.h"
+#include "dfd.h"
+#include "entorno-ejecucion.h"
+#include "errores.h"
+#include "funcion.h"
+#include "token.h"
+
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
 
 Token* EvaluaPostfijo(Token* Expresion) {
-
-    Token* Pila = 0;
+    Token* Pila = nullptr;
     Token* Actual = Expresion;
+
     while (Actual) {
-
         switch (Actual->GetTipoToken()) {
-
         case OPERANDO: {
             Token* Nuevo = new Token(*Actual);
             Apila(&Pila, Nuevo);
             break;
         }
 
-        case OPERADOR:
-
-            char* Cadena = Actual->GetOperador();
+        case OPERADOR: {
+            const char* Cadena = Actual->GetOperador();
             Buzon.SetIdentificadorAsociado(Cadena);
+
             switch (Actual->GetAlcanceOperador()) {
             case ARRAY:
             case UNITARIOBINARIO:
-                assert(0);
+                assert(false);
                 break;
 
             case UNITARIO:
@@ -38,144 +39,137 @@ Token* EvaluaPostfijo(Token* Expresion) {
                     Buzon.SetIdentificadorAsociado("2X");
                     Buzon.Error(ERROR_INDEFINIDO);
                     LiberarListaToken(Pila);
-                    return 0;
+                    return nullptr;
                 }
-                /* ****************** */
 
-                if (*Cadena == '$')
-                    AccesoArreglo(&Pila, atoi(Cadena + 1));
-
-                else if (!strcmp(Cadena, "+"))
-                    ;
-                else if (!strcmp(Cadena, "-"))
+                if (*Cadena == '$') {
+                    AccesoArreglo(&Pila, std::atoi(Cadena + 1));
+                } else if (std::strcmp(Cadena, "+") == 0) {
+                    // Más unitario: no altera el valor
+                } else if (std::strcmp(Cadena, "-") == 0) {
                     MenosUnitario(&Pila);
-                else if (!strcasecmp(Cadena, "SIN"))
+                } else if (dfd::compat::str_icmp(Cadena, "SIN") == 0) {
                     Seno(&Pila);
-                else if (!strcasecmp(Cadena, "COS"))
+                } else if (dfd::compat::str_icmp(Cadena, "COS") == 0) {
                     Coseno(&Pila);
-                else if (!strcasecmp(Cadena, "TAN"))
+                } else if (dfd::compat::str_icmp(Cadena, "TAN") == 0) {
                     Tangente(&Pila);
-                else if (!strcasecmp(Cadena, "SINH"))
+                } else if (dfd::compat::str_icmp(Cadena, "SINH") == 0) {
                     SenoHiperbolico(&Pila);
-                else if (!strcasecmp(Cadena, "COSH"))
+                } else if (dfd::compat::str_icmp(Cadena, "COSH") == 0) {
                     CosenoHiperbolico(&Pila);
-                else if (!strcasecmp(Cadena, "TANH"))
+                } else if (dfd::compat::str_icmp(Cadena, "TANH") == 0) {
                     TangenteHiperbolica(&Pila);
-                else if (!strcasecmp(Cadena, "ASIN"))
+                } else if (dfd::compat::str_icmp(Cadena, "ASIN") == 0) {
                     ArcoSeno(&Pila);
-                else if (!strcasecmp(Cadena, "ACOS"))
+                } else if (dfd::compat::str_icmp(Cadena, "ACOS") == 0) {
                     ArcoCoseno(&Pila);
-                else if (!strcasecmp(Cadena, "ATAN"))
+                } else if (dfd::compat::str_icmp(Cadena, "ATAN") == 0) {
                     ArcoTangente(&Pila);
-                else if (!strcasecmp(Cadena, "EXP"))
+                } else if (dfd::compat::str_icmp(Cadena, "EXP") == 0) {
                     Exp(&Pila);
-                else if (!strcasecmp(Cadena, "LOG"))
+                } else if (dfd::compat::str_icmp(Cadena, "LOG") == 0) {
                     Log(&Pila);
-                else if (!strcasecmp(Cadena, "LN"))
+                } else if (dfd::compat::str_icmp(Cadena, "LN") == 0) {
                     Ln(&Pila);
-                else if (!strcasecmp(Cadena, "TRUNC"))
+                } else if (dfd::compat::str_icmp(Cadena, "TRUNC") == 0) {
                     Trunc(&Pila);
-                else if (!strcasecmp(Cadena, "ROUND"))
+                } else if (dfd::compat::str_icmp(Cadena, "ROUND") == 0) {
                     Round(&Pila);
-                else if (!strcasecmp(Cadena, "ABS"))
+                } else if (dfd::compat::str_icmp(Cadena, "ABS") == 0) {
                     Abs(&Pila);
-                else if (!strcasecmp(Cadena, "SQRT"))
+                } else if (dfd::compat::str_icmp(Cadena, "SQRT") == 0) {
                     Sqrt(&Pila);
-                else if (!strcasecmp(Cadena, "NOT"))
+                } else if (dfd::compat::str_icmp(Cadena, "NOT") == 0) {
                     Not(&Pila);
-                else if (!strcasecmp(Cadena, "RANDOM"))
+                } else if (dfd::compat::str_icmp(Cadena, "RANDOM") == 0) {
                     Random(&Pila);
-                else if (!strcasecmp(Cadena, "LEN"))
+                } else if (dfd::compat::str_icmp(Cadena, "LEN") == 0) {
                     Len(&Pila);
-                else if (*Cadena == '@')
-                    Substring(&Pila, atoi(Cadena + 1));
-                else {
+                } else if (*Cadena == '@') {
+                    Substring(&Pila, std::atoi(Cadena + 1));
+                } else {
                     Buzon.SetIdentificadorAsociado("3X");
                     Buzon.Error(ERROR_INDEFINIDO);
                     LiberarListaToken(Pila);
-                    return 0;
+                    return nullptr;
                 }
                 break;
 
-            case BINARIO: {
-                bool Error = true;
-                if (Pila)
-                    if (Pila->GetSig())
-                        Error = false;
-                if (Error) {
+            case BINARIO:
+                if (!Pila || !Pila->GetSig()) {
                     Buzon.SetIdentificadorAsociado("1X");
                     Buzon.Error(ERROR_INDEFINIDO);
                     LiberarListaToken(Pila);
-                    return 0;
+                    return nullptr;
                 }
-            }
 
-                if (!strcmp(Cadena, "+"))
+                if (std::strcmp(Cadena, "+") == 0) {
                     Sumar(&Pila);
-                else if (!strcmp(Cadena, "-"))
+                } else if (std::strcmp(Cadena, "-") == 0) {
                     Restar(&Pila);
-                else if (!strcmp(Cadena, "*"))
+                } else if (std::strcmp(Cadena, "*") == 0) {
                     Multiplicar(&Pila);
-                else if (!strcmp(Cadena, "/"))
+                } else if (std::strcmp(Cadena, "/") == 0) {
                     Dividir(&Pila);
-                else if (!strcmp(Cadena, "^"))
+                } else if (std::strcmp(Cadena, "^") == 0) {
                     Elevar(&Pila);
-                else if (!strcasecmp(Cadena, "AND"))
+                } else if (dfd::compat::str_icmp(Cadena, "AND") == 0) {
                     And(&Pila);
-                else if (!strcasecmp(Cadena, "OR"))
+                } else if (dfd::compat::str_icmp(Cadena, "OR") == 0) {
                     Or(&Pila);
-                else if (!strcasecmp(Cadena, "XOR"))
+                } else if (dfd::compat::str_icmp(Cadena, "XOR") == 0) {
                     Xor(&Pila);
-                else if (!strcasecmp(Cadena, "NAND"))
+                } else if (dfd::compat::str_icmp(Cadena, "NAND") == 0) {
                     Nand(&Pila);
-                else if (!strcasecmp(Cadena, "NOR"))
+                } else if (dfd::compat::str_icmp(Cadena, "NOR") == 0) {
                     Nor(&Pila);
-                else if (!strcasecmp(Cadena, "XNOR"))
+                } else if (dfd::compat::str_icmp(Cadena, "XNOR") == 0) {
                     Xnor(&Pila);
-                else if (!strcasecmp(Cadena, "MOD"))
+                } else if (dfd::compat::str_icmp(Cadena, "MOD") == 0) {
                     Modulo(&Pila);
-                else if (!strcmp(Cadena, "<"))
+                } else if (std::strcmp(Cadena, "<") == 0) {
                     Menor(&Pila);
-                else if (!strcmp(Cadena, ">"))
+                } else if (std::strcmp(Cadena, ">") == 0) {
                     Mayor(&Pila);
-                else if (!strcmp(Cadena, "="))
+                } else if (std::strcmp(Cadena, "=") == 0) {
                     Igual(&Pila);
-                else if (!strcmp(Cadena, "!="))
+                } else if (std::strcmp(Cadena, "!=") == 0) {
                     NoIgual(&Pila);
-                else if (!strcmp(Cadena, "<="))
+                } else if (std::strcmp(Cadena, "<=") == 0) {
                     MenorIgual(&Pila);
-                else if (!strcmp(Cadena, ">="))
+                } else if (std::strcmp(Cadena, ">=") == 0) {
                     MayorIgual(&Pila);
-                else {
+                } else {
                     Buzon.SetIdentificadorAsociado("4X");
                     Buzon.Error(ERROR_INDEFINIDO);
                     LiberarListaToken(Pila);
-                    return 0;
+                    return nullptr;
                 }
-            } // switch
-        } // switch
+                break;
+            }
+            break;
+        }
+        }
+
         if (Buzon.GetHuboError()) {
             LiberarListaToken(Pila);
-            return 0;
+            return nullptr;
         }
         Actual = Actual->GetSig();
-    } // while
-    bool Error = false;
-    if (Pila) {
-        if (Pila->GetSig())
-            Error = true;
-    } else
-        Error = true;
+    }
 
-    if (Error) {
+    if (!Pila || Pila->GetSig()) {
         Buzon.SetIdentificadorAsociado("5X");
         Buzon.Error(ERROR_INDEFINIDO);
         LiberarListaToken(Pila);
-        return 0;
+        return nullptr;
     }
 
-    if (Pila->GetTipoAlmacenamiento() == CONSTANTE)
+    if (Pila->GetTipoAlmacenamiento() == CONSTANTE) {
         return Pila;
+    }
+
     Token* TokenRetorno = EntornoEjecucion_BuscaSimbolo(Pila->GetDatoStr());
     delete Pila;
     return TokenRetorno;

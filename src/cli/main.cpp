@@ -1,3 +1,4 @@
+#include <cstring>
 #include <dfd.h>
 #include <entorno-ejecucion.h>
 #include <errores.h>
@@ -23,22 +24,7 @@ using namespace std;
 char buffer[BUF_SIZE];
 #endif
 
-/* Counters that help us check we don't have (obvious) memory leaks */
-int ContadorCajita = 0;
-int ContadorCampoVariable = 0;
-int ContadorVariable = 0;
-int ContadorToken = 0;
-int ContadorTabla = 0;
-int ContadorNodoListaExpresiones = 0;
-int ContadorVariableVector = 0;
-
-EstadoPrograma Estado;
-class PilaDeTablas PilaDeTablas; /* entorno de ejecucion, stack, tabla de simbolos */
-
-const char* program_name = "FreeDFD";
 const char* program_version = "1.5.1";
-
-BuzonDeErrores Buzon;
 
 void print_counters_if_needed() {
     if (ContadorToken)
@@ -46,7 +32,7 @@ void print_counters_if_needed() {
     if (ContadorTabla != 1)
         fprintf(stderr, "Ops. ContadorTabla == %d\n", ContadorTabla);
     if (ContadorNodoListaExpresiones)
-        fprintf(stderr, "Ops. ContadorNodoListaExpresiones == %d\n", ContadorTabla);
+        fprintf(stderr, "Ops. ContadorNodoListaExpresiones == %d\n", ContadorNodoListaExpresiones);
     if (ContadorVariableVector != 1)
         fprintf(stderr, "Ops. ContadorVariableVector == %d\n", ContadorVariableVector);
 #if 0

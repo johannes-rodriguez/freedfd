@@ -25,6 +25,7 @@ add_library(freedfd_core STATIC
     src/core/runtime/variable-o-vector.cpp
     src/core/runtime/tabla-simbolos.cpp
     src/core/runtime/entorno-ejecucion.cpp
+    src/core/runtime/global_state.cpp
     src/core/model/objetos-ejecucion.cpp
     src/core/diagnostics/errores.cpp
     src/utils/dfd-wrappers.cpp

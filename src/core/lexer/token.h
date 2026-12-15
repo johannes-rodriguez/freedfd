@@ -1,8 +1,9 @@
-#ifndef __TOKEN__H__
-#define __TOKEN__H__
+#ifndef FREEDFD_CORE_LEXER_TOKEN_H
+#define FREEDFD_CORE_LEXER_TOKEN_H
 
-#include <dfd.h>
-#include <operador.h>
+#include "dfd.h"
+#include "numeric.h"
+#include "operador.h"
 
 class Token {
     TipoDato TipoD;
@@ -12,15 +13,13 @@ class Token {
     TipoAlmacenamiento Almacenamiento;
 
     // Con estas prioridades se define la precedencia de los operadores
-
     int Pdp; // Prioridad dentro de la pila
     int Pfp; // Prioridad fuera de la pila
 
     union {
-        long double DatoReal;
+        dfd::Real DatoReal;
         char* DatoStr;
         bool DatoLogico;
-        char* Operador;
     };
     Token* Sig;
 
@@ -28,34 +27,35 @@ class Token {
     ~Token();
 
     Token(bool ValorLogico, TipoToken UnTipoToken, TipoAlmacenamiento UnTipoAlmacenamiento);
-    Token(long double ValorReal, TipoToken UnTipoToken, TipoAlmacenamiento UnTipoAlmacenamiento);
+    Token(dfd::Real ValorReal, TipoToken UnTipoToken, TipoAlmacenamiento UnTipoAlmacenamiento);
     Token(const char* ValorStr, TipoToken UnTipoToken, TipoAlmacenamiento UnTipoAlmacenamiento,
           int Pdp = 0, int Pfp = 0, AlcanceOperador UnAlcance = UNITARIO);
     Token(const Token& UnToken);
+    Token& operator=(const Token& UnToken);
 
-    bool GetDatoLogico() { return DatoLogico; }
-    char* GetDatoStr() { return DatoStr; }
-    long double GetDatoReal() { return DatoReal; }
-    char* GetOperador() { return Operador; }
-    TipoDato GetTipoDato() { return TipoD; }
-    TipoToken GetTipoToken() { return TipoT; }
-    TipoAlmacenamiento GetTipoAlmacenamiento() { return Almacenamiento; }
-    AlcanceOperador GetAlcanceOperador() { return Alcance; }
-    Token* GetSig() { return Sig; }
-    int GetPfp() { return Pfp; }
-    int GetPdp() { return Pdp; }
+    bool GetDatoLogico() const { return DatoLogico; }
+    char* GetDatoStr() const { return DatoStr; }
+    dfd::Real GetDatoReal() const { return DatoReal; }
+    char* GetOperador() const { return DatoStr; }
+    TipoDato GetTipoDato() const { return TipoD; }
+    TipoToken GetTipoToken() const { return TipoT; }
+    TipoAlmacenamiento GetTipoAlmacenamiento() const { return Almacenamiento; }
+    AlcanceOperador GetAlcanceOperador() const { return Alcance; }
+    Token* GetSig() const { return Sig; }
+    int GetPfp() const { return Pfp; }
+    int GetPdp() const { return Pdp; }
+
     void SetPdp(int UnPdp) { Pdp = UnPdp; }
     void SetPfp(int UnPfp) { Pfp = UnPfp; }
-    void setdato(char* valorstr);
+    void SetDato(const char* ValorStr);
     void SetDato(bool ValorLogico) { DatoLogico = ValorLogico; }
-    void SetDato(long double ValorReal) { DatoReal = ValorReal; }
+    void SetDato(dfd::Real ValorReal) { DatoReal = ValorReal; }
     void SetTipoAlmacenamiento(TipoAlmacenamiento UnTipo) { Almacenamiento = UnTipo; }
     void SetAlcanceOperador(AlcanceOperador UnAlcance) { Alcance = UnAlcance; }
-
     void SetSig(Token* UnSig) { Sig = UnSig; }
 
-    /* return the string resepretation of the token */
-    const char* AsString(char* buff, int buff_size);
+    /* Retorna la representación en texto del token */
+    const char* AsString(char* buff, int buff_size) const;
 };
 
 /* Funciones auxiliares para el manejo de Tokens */
@@ -64,4 +64,4 @@ Token* Desapila(Token** Inicio);
 void LiberarListaToken(Token* Inicio);
 void BorrarTokenSiEsVariable(Token* UnToken);
 
-#endif
+#endif // FREEDFD_CORE_LEXER_TOKEN_H

@@ -1,88 +1,81 @@
-/* Esta funcion accesa al valor de un arreglo cuyos
- * nombre y subindices se encuentran en la pila que
- * se recibe como parametro. Por ejemplo, si se va a
- * evaluar a(1,2,3), la pila contendrá:
- *
- * Antes de llamar esta función, la pila tendría:
- * ... 'a' 1 2 3 '$3' (tope de la pila)
- *   y al llamarla tendría:
- * .... 'a' 1 2 3' (tope de la pila) (int Dim valdrá 3 en este caso)
- *
- * Después de llamara, tendrá el valor que
- * está en esa casilla del vector, o un valor
- * predeterminado si no había nada.
- *
+/*
+ * Accede al valor de un arreglo cuyo nombre y subíndices se encuentran
+ * en la pila recibida como parámetro.
  */
 
-#ifndef __ARREGLOS_CPP
-#define __ARREGLOS_CPP
+#include "arreglos.h"
 
-#include <arreglos.h>
-#include <entorno-ejecucion.h>
-#include <errores.h>
-#include <math.h>
-#include <token.h>
+#include "entorno-ejecucion.h"
+#include "errores.h"
+#include "numeric.h"
+#include "token.h"
+
+#include <cstddef>
 
 void AccesoArreglo(Token** Pila, int Dim) {
-    unsigned* Indices = new unsigned[Dim];
-    Token** TokenIndice = new Token*[Dim];
+    if (Dim <= 0) {
+        Buzon.Error(INDICES);
+        return;
+    }
+
+    const std::size_t dim_sz = static_cast<std::size_t>(Dim);
+    unsigned int* Indices = new unsigned int[dim_sz];
+    Token** TokenIndice = new Token*[dim_sz];
     Token* YoRecorro = *Pila;
 
-    // Se guarda la direccion de los Token's que serviran de indices en
-    // el vector de apuntadores TokenIndice
     for (int i = 0; i < Dim; ++i) {
         TokenIndice[i] = EntornoEjecucion_BuscaSimbolo(YoRecorro);
         if (Buzon.GetHuboError()) {
-            for (int j = 0; j < i; ++j)
+            for (int j = 0; j < i; ++j) {
                 BorrarTokenSiEsVariable(TokenIndice[j]);
+            }
             delete[] TokenIndice;
             delete[] Indices;
             return;
         }
         YoRecorro = YoRecorro->GetSig();
     }
-    bool Error = false;
 
-    // Se revisa que los indices san valores adecuados
+    bool Error = false;
     for (int i = 0; i < Dim; ++i) {
         if (TokenIndice[i]->GetTipoDato() != REAL) {
             Error = true;
             break;
         }
-        long double ValorReal = TokenIndice[i]->GetDatoReal();
-        if (ValorReal < 0.0L || ValorReal > 65535.0L || (floorl(ValorReal) != ValorReal)) {
+        unsigned int indice = 0;
+        if (!dfd::numeric::is_valid_array_index(TokenIndice[i]->GetDatoReal(), indice)) {
             Error = true;
             break;
         }
-        Indices[Dim - 1 - i] = (unsigned)ValorReal;
+        Indices[Dim - 1 - i] = indice;
     }
 
     if (Error) {
         Buzon.SetIdentificadorAsociado(YoRecorro->GetDatoStr());
         Buzon.Error(INDICES);
-        for (int j = 0; j < Dim; ++j)
+        for (int j = 0; j < Dim; ++j) {
             BorrarTokenSiEsVariable(TokenIndice[j]);
+        }
         delete[] TokenIndice;
         delete[] Indices;
         return;
     }
 
     Token* TokenRetorno = PilaDeTablas.Leer(YoRecorro->GetDatoStr(), Indices, Dim);
-    for (int i = 0; i < Dim; ++i)
+    for (int i = 0; i < Dim; ++i) {
         BorrarTokenSiEsVariable(TokenIndice[i]);
+    }
 
     delete[] Indices;
     delete[] TokenIndice;
 
-    if (Buzon.GetHuboError())
+    if (Buzon.GetHuboError()) {
         return;
+    }
 
-    for (int i = 0; i < Dim + 1; ++i)
+    for (int i = 0; i < Dim + 1; ++i) {
         delete Desapila(Pila);
+    }
 
     Apila(Pila, TokenRetorno);
-
-    return;
 }
-
-#endif

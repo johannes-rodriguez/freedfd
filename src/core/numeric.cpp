@@ -18,15 +18,15 @@ MathStatus classify_result(Real value, bool detect_subnormal_underflow) {
     return MathStatus::Ok;
 }
 
-static MathStatus finalize(Real value, bool check_underflow_flag, Real& out) {
+static MathStatus finalize(Real value, bool nonzero_expected, Real& out) {
     if (std::isnan(value)) {
         return MathStatus::DomainError;
     }
     if (std::isinf(value)) {
         return MathStatus::Overflow;
     }
-    if (check_underflow_flag &&
-        (std::fpclassify(value) == FP_SUBNORMAL || std::fetestexcept(FE_UNDERFLOW))) {
+    if (nonzero_expected && (value == 0.0 || std::fpclassify(value) == FP_SUBNORMAL ||
+                             std::fetestexcept(FE_UNDERFLOW))) {
         return MathStatus::Underflow;
     }
     out = normalize_zero(value);
