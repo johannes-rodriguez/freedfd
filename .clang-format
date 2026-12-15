@@ -1,0 +1,32 @@
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++17
+
+# Indentación y longitud de línea
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+
+# Llaves y espacios
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+NamespaceIndentation: None
+
+# Punteros y referencias (estilo C++ moderno: tipo junto al modificador)
+PointerAlignment: Left
+
+# Ordenamiento de #include (locales primero, luego STL/sistema)
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^".*"'
+    Priority: 1
+  - Regex: '^<.*>'
+    Priority: 2
+
+# Coherencia con .editorconfig (LF)
+LineEnding: LF
+InsertNewlineAtEOF: true
