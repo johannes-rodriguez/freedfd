@@ -1,0 +1,3 @@
+add_executable(test_ieee754_eval test_ieee754_eval.cpp)
+target_link_libraries(test_ieee754_eval PRIVATE freedfd_core)
+add_test(NAME ieee754_eval COMMAND test_ieee754_eval)
