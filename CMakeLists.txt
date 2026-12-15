@@ -31,7 +31,6 @@ add_library(freedfd_core STATIC
     src/core/model/diagrama.cpp
     src/core/io/dfd_serializer.cpp
     src/core/diagnostics/errores.cpp
-    src/utils/dfd-wrappers.cpp
 )
 
 target_include_directories(freedfd_core PUBLIC

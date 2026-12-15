@@ -1,2 +1,0 @@
-- Detect floating point exceptions.
-- http://stackoverflow.com/questions/15655070/how-to-detect-double-precision-floating-point-overflow-and-underflow
