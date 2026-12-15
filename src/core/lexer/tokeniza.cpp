@@ -1,8 +1,8 @@
 #include "tokeniza.h"
 
-#include "dfd-wrappers.h"
 #include "dfd.h"
 #include "errores.h"
+#include "execution_context.h"
 #include "numeric.h"
 #include "operador.h"
 #include "token.h"
@@ -15,120 +15,103 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
-static bool EstaEn(char Ch, const char* Str) {
+namespace {
+
+bool EstaEn(char Ch, const char* Str) {
     if (Ch == '\0') {
         return false;
     }
     return std::strchr(Str, Ch) != nullptr;
 }
 
-static inline bool EsLetra(char Caracter) {
-    const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(Caracter)));
-    return (upper >= 'A' && upper <= 'Z') || EstaEn(upper, "çÇãâêõôÃÂÊÕÔñÑüáéíóúÁÉÍÓÚàÀ");
+inline bool EsLetra(char Caracter) {
+    const unsigned char uc = static_cast<unsigned char>(Caracter);
+    if ((uc >= 'A' && uc <= 'Z') || (uc >= 'a' && uc <= 'z')) {
+        return true;
+    }
+
+    // Letras acentuadas / cedilla / eñe en Latin-1 (archivos .dfd originales)
+    switch (uc) {
+    case 0xC0: // À
+    case 0xC1: // Á
+    case 0xC2: // Â
+    case 0xC3: // Ã (también byte líder UTF-8 para Latin-1 Supplement)
+    case 0xC7: // Ç
+    case 0xC9: // É
+    case 0xCA: // Ê
+    case 0xCD: // Í
+    case 0xD1: // Ñ
+    case 0xD3: // Ó
+    case 0xD4: // Ô
+    case 0xD5: // Õ
+    case 0xDA: // Ú
+    case 0xDC: // Ü
+    case 0xE0: // à
+    case 0xE1: // á
+    case 0xE2: // â
+    case 0xE3: // ã
+    case 0xE7: // ç
+    case 0xE9: // é
+    case 0xEA: // ê
+    case 0xED: // í
+    case 0xF1: // ñ
+    case 0xF3: // ó
+    case 0xF4: // ô
+    case 0xF5: // õ
+    case 0xFA: // ú
+    case 0xFC: // ü
+        return true;
+    default:
+        break;
+    }
+
+    return EstaEn(Caracter, "çÇãâêõôÃÂÊÕÔñÑüÜáéíóúÁÉÍÓÚàÀ");
 }
 
-static inline bool EsDigito(char Caracter) {
+inline bool EsDigito(char Caracter) {
     return (Caracter >= '0') && (Caracter <= '9');
 }
 
-static inline bool EsEspacio(char Caracter) {
+inline bool EsEspacio(char Caracter) {
     return Caracter == ' ';
 }
 
-static void Insertar(Token** Inicio, Token** Ultimo, bool ValorLogico, TipoToken UnTipoToken,
-                     TipoAlmacenamiento UnTipoA) {
-    Token* Nuevo = new Token(ValorLogico, UnTipoToken, UnTipoA);
-    Nuevo->SetSig(nullptr);
-
-    if (*Inicio == nullptr) {
-        *Inicio = Nuevo;
-    } else {
-        (*Ultimo)->SetSig(Nuevo);
-    }
-    *Ultimo = Nuevo;
-}
-
-static void Insertar(Token** Inicio, Token** Ultimo, dfd::Real ValorReal, TipoToken UnTipoToken,
-                     TipoAlmacenamiento UnTipoA) {
-    Token* Nuevo = new Token(ValorReal, UnTipoToken, UnTipoA);
-    Nuevo->SetSig(nullptr);
-
-    if (*Inicio == nullptr) {
-        *Inicio = Nuevo;
-    } else {
-        (*Ultimo)->SetSig(Nuevo);
-    }
-    *Ultimo = Nuevo;
-}
-
-static void Insertar(Token** Inicio, Token** Ultimo, const char* ValorStr, TipoToken UnTipoToken,
-                     TipoAlmacenamiento UnTipoA, int Pdp = 0, int Pfp = 0,
-                     AlcanceOperador UnAlcance = BINARIO) {
-    Token* Nuevo = new Token(ValorStr, UnTipoToken, UnTipoA, Pdp, Pfp, UnAlcance);
-    Nuevo->SetSig(nullptr);
-
-    if (*Inicio == nullptr) {
-        *Inicio = Nuevo;
-    } else {
-        (*Ultimo)->SetSig(Nuevo);
-    }
-    *Ultimo = Nuevo;
-}
-
-static char* Copiar(const char* Fuente, int n) {
-    const std::size_t count = (n > 0) ? static_cast<std::size_t>(n) : 0;
-    char* NuevaCadena = new char[count + 1];
-    if (count > 0) {
-        std::memcpy(NuevaCadena, Fuente, count);
-    }
-    NuevaCadena[count] = '\0';
-    return NuevaCadena;
-}
-
-static char* ConcatenarCaracter(const char* base, char ch) {
-    const std::size_t len = std::strlen(base);
-    char* aux = new char[len + 2];
-    std::memcpy(aux, base, len);
-    aux[len] = ch;
-    aux[len + 1] = '\0';
-    return aux;
-}
-
-static void SetIdentificadorDesdeOperando(const Token* tok) {
-    if (tok->GetTipoAlmacenamiento() == VARIABLE) {
-        Buzon.SetIdentificadorAsociado(tok->GetDatoStr());
+void SetIdentificadorDesdeOperando(const Token& tok, dfd::ExecutionContext& ctx) {
+    if (tok.GetTipoAlmacenamiento() == VARIABLE) {
+        ctx.buzon().SetIdentificadorAsociado(tok.GetDatoStr());
         return;
     }
 
-    switch (tok->GetTipoDato()) {
+    switch (tok.GetTipoDato()) {
     case REAL: {
-        const std::string formatted = dfd::numeric::format_real(tok->GetDatoReal());
-        Buzon.SetIdentificadorAsociado(formatted.c_str());
+        const std::string formatted = dfd::numeric::format_real(tok.GetDatoReal());
+        ctx.buzon().SetIdentificadorAsociado(formatted.c_str());
         break;
     }
     case LOGICO:
-        Buzon.SetIdentificadorAsociado(tok->GetDatoLogico() ? ".V." : ".F.");
+        ctx.buzon().SetIdentificadorAsociado(tok.GetDatoLogico() ? ".V." : ".F.");
         break;
     case STRING:
-        Buzon.SetIdentificadorAsociado(tok->GetDatoStr());
+        ctx.buzon().SetIdentificadorAsociado(tok.GetDatoStr());
         break;
     default:
-        Buzon.SetIdentificadorAsociado("?");
+        ctx.buzon().SetIdentificadorAsociado("?");
         break;
     }
 }
 
-Token* GetListaToken(const char* Expresion) {
+dfd::TokenList GetListaToken(const char* Expresion, dfd::ExecutionContext& ctx) {
+    dfd::TokenList lista;
     if (!Expresion) {
-        return nullptr;
+        return lista;
     }
 
-    int p = 0;
-    int q = 0;
+    std::size_t p = 0;
+    std::size_t q = 0;
     int Caso = 0;
-    Token* Inicio = nullptr;
-    Token* Ultimo = nullptr;
 
     for (p = 0; Expresion[p] != '\0' && EstaEn(Expresion[p], " "); ++p) {
     }
@@ -177,76 +160,57 @@ Token* GetListaToken(const char* Expresion) {
                 }
             }
 
-            char* Nuevo = Copiar(&Expresion[q], p - q);
-            if (Buzon.GetHuboError()) {
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+            std::string nuevo(&Expresion[q], p - q);
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
 
             if (EsLetra(Expresion[p]) || EstaEn(Expresion[p], "._'(")) {
-                char* Aux = ConcatenarCaracter(Nuevo, Expresion[p]);
-                Buzon.SetIdentificadorAsociado(Aux);
-                Buzon.Error(CONSTANTE_NUMERICA_ILEGAL);
-                delete[] Nuevo;
-                delete[] Aux;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                std::string aux = nuevo + Expresion[p];
+                ctx.buzon().SetIdentificadorAsociado(aux.c_str());
+                ctx.buzon().Error(CONSTANTE_NUMERICA_ILEGAL);
+                return {};
             }
 
             errno = 0;
             char* endptr = nullptr;
-            const dfd::Real valor = std::strtod(Nuevo, &endptr);
+            const dfd::Real valor = std::strtod(nuevo.c_str(), &endptr);
 
-            if (endptr == Nuevo || *endptr != '\0' || std::isnan(valor)) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(CONSTANTE_NUMERICA_ILEGAL);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+            if (endptr == nuevo.c_str() || *endptr != '\0' || std::isnan(valor)) {
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(CONSTANTE_NUMERICA_ILEGAL);
+                return {};
             }
             if (std::isinf(valor) || (errno == ERANGE && std::fabs(valor) >= 1.0)) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(DESBORDAMIENTO);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(DESBORDAMIENTO);
+                return {};
             }
             if (errno == ERANGE) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(DESBORDAMIENTO_NEGATIVO);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(DESBORDAMIENTO_NEGATIVO);
+                return {};
             }
 
-            Insertar(&Inicio, &Ultimo, valor, OPERANDO, CONSTANTE);
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                delete[] Nuevo;
-                return nullptr;
+            lista.emplace_back(valor, OPERANDO, CONSTANTE);
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
 
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
 
             if (EstaEn(Expresion[p], "._'(")) {
-                char* Aux = ConcatenarCaracter(Nuevo, Expresion[p]);
-                Buzon.SetIdentificadorAsociado(Aux);
-                Buzon.Error(CONSTANTE_NUMERICA_ILEGAL);
-                delete[] Nuevo;
-                delete[] Aux;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                std::string aux = nuevo + Expresion[p];
+                ctx.buzon().SetIdentificadorAsociado(aux.c_str());
+                ctx.buzon().Error(CONSTANTE_NUMERICA_ILEGAL);
+                return {};
             }
             if (EsDigito(Expresion[p])) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(FALTA_OPERADOR);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(FALTA_OPERADOR);
+                return {};
             }
-            delete[] Nuevo;
             break;
         }
 
@@ -255,51 +219,43 @@ Token* GetListaToken(const char* Expresion) {
                    (EsDigito(Expresion[p]) || EsLetra(Expresion[p]) || Expresion[p] == '_');
                  ++p) {
             }
-            char* Nuevo = Copiar(&Expresion[q], p - q);
-            NodoOperador* Op = operador_buscar(Nuevo);
+            std::string nuevo(&Expresion[q], p - q);
+            const NodoOperador* Op = operador_buscar(nuevo.c_str());
 
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
 
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op2 = operador_buscar(CaracterEnP);
-            const bool EsFuncion = operador_funcion_buscar(Nuevo);
+            const NodoOperador* Op2 = operador_buscar(CaracterEnP);
+            const bool EsFuncion = operador_funcion_buscar(nuevo.c_str());
 
             if (EsFuncion && CaracterEnP[0] != '(') {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(FUNCION_REQUIERE_PARAMETRO);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(FUNCION_REQUIERE_PARAMETRO);
+                return {};
             }
 
             if (Op && (Expresion[p] == '\0' || Expresion[p] == '_' ||
                        (Op2 && !EstaEn(Expresion[p], "(-+")))) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(FUNCION_REQUIERE_PARAMETRO);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(FUNCION_REQUIERE_PARAMETRO);
+                return {};
             }
             if (!Op && (EsDigito(Expresion[p]) || Expresion[p] == '_')) {
-                Buzon.SetIdentificadorAsociado(Nuevo);
-                Buzon.Error(FALTA_OPERADOR);
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(nuevo.c_str());
+                ctx.buzon().Error(FALTA_OPERADOR);
+                return {};
             }
 
             if (Op) {
-                Insertar(&Inicio, &Ultimo, Nuevo, OPERADOR, CONSTANTE, Op->GetPdp(), Op->GetPfp(),
-                         Op->GetAlcance());
+                lista.emplace_back(std::move(nuevo), OPERADOR, CONSTANTE, Op->GetPdp(),
+                                   Op->GetPfp(), Op->GetAlcance());
             } else {
-                Insertar(&Inicio, &Ultimo, Nuevo, OPERANDO, VARIABLE);
+                lista.emplace_back(std::move(nuevo), OPERANDO, VARIABLE);
             }
 
-            delete[] Nuevo;
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
             break;
         }
@@ -308,42 +264,31 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && Expresion[p] != '\''; ++p) {
             }
             if (Expresion[p] == '\0') {
-                Buzon.SetIdentificadorAsociado(&Expresion[q + 1]);
-                Buzon.Error(CADENA_INDETERMINADA);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(&Expresion[q + 1]);
+                ctx.buzon().Error(CADENA_INDETERMINADA);
+                return {};
             }
-            char* Nuevo = Copiar(&Expresion[q + 1], p - q - 1);
-            if (Buzon.GetHuboError()) {
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+            std::string nuevo(&Expresion[q + 1], p - q - 1);
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
             for (p = p + 1; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
             if (EstaEn(Expresion[p], "^/*")) {
-                Buzon.SetIdentificadorAsociado(CaracterEnP);
-                Buzon.Error(OPERADOR_ILEGAL);
-                LiberarListaToken(Inicio);
-                delete[] Nuevo;
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(CaracterEnP);
+                ctx.buzon().Error(OPERADOR_ILEGAL);
+                return {};
             }
             if (EsDigito(Expresion[p]) || EstaEn(Expresion[p], "'.(_")) {
-                char* CadenaParaError =
-                    Copiar(&Expresion[q], static_cast<int>(std::strlen(Nuevo)) + 2);
-                Buzon.SetIdentificadorAsociado(CadenaParaError);
-                Buzon.Error(FALTA_OPERADOR);
-                delete[] CadenaParaError;
-                delete[] Nuevo;
-                LiberarListaToken(Inicio);
-                return nullptr;
+                std::string cadena_error(&Expresion[q], nuevo.size() + 2);
+                ctx.buzon().SetIdentificadorAsociado(cadena_error.c_str());
+                ctx.buzon().Error(FALTA_OPERADOR);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, Nuevo, OPERANDO, CONSTANTE);
-            delete[] Nuevo;
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
+            lista.emplace_back(std::move(nuevo), OPERANDO, CONSTANTE);
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
             break;
         }
@@ -354,32 +299,28 @@ Token* GetListaToken(const char* Expresion) {
                     ? static_cast<char>(std::toupper(static_cast<unsigned char>(Expresion[p])))
                     : '\0';
             if (!EstaEn(letra, "VF") || Expresion[p + 1] != '.') {
-                Buzon.SetIdentificadorAsociado(".");
-                Buzon.Error(CONSTANTE_LOGICA_ILEGAL);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(".");
+                ctx.buzon().Error(CONSTANTE_LOGICA_ILEGAL);
+                return {};
             }
             const bool ValorLogico = (letra == 'V');
             for (p = p + 2; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             if (EsDigito(Expresion[p]) || EstaEn(Expresion[p], "_.'(")) {
-                Buzon.SetIdentificadorAsociado(ValorLogico ? ".V." : ".F.");
-                Buzon.Error(FALTA_OPERADOR);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(ValorLogico ? ".V." : ".F.");
+                ctx.buzon().Error(FALTA_OPERADOR);
+                return {};
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
             if (Op && !EstaEn(Expresion[p], "=!,)")) {
-                Buzon.SetIdentificadorAsociado(CaracterEnP);
-                Buzon.Error(OPERADOR_LOGICO_ILEGAL);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(CaracterEnP);
+                ctx.buzon().Error(OPERADOR_LOGICO_ILEGAL);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, ValorLogico, OPERANDO, CONSTANTE);
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
+            lista.emplace_back(ValorLogico, OPERANDO, CONSTANTE);
+            if (ctx.buzon().GetHuboError()) {
+                return {};
             }
             break;
         }
@@ -387,40 +328,30 @@ Token* GetListaToken(const char* Expresion) {
         case 5: { // Paréntesis (
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
-            Buzon.SetIdentificadorAsociado("(");
+            ctx.buzon().SetIdentificadorAsociado("(");
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
             if (!Expresion[p] || Expresion[p] == '_' || (Op && !EstaEn(Expresion[p], "+-("))) {
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            NodoOperador* Op2 = operador_buscar("(");
-            Insertar(&Inicio, &Ultimo, "(", OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
-                     Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            const NodoOperador* Op2 = operador_buscar("(");
+            lista.emplace_back("(", OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
         case 6: { // Paréntesis )
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
-            Buzon.SetIdentificadorAsociado(")");
+            ctx.buzon().SetIdentificadorAsociado(")");
             if (EsDigito(Expresion[p]) || EstaEn(Expresion[p], "'.(_")) {
-                Buzon.Error(FALTA_OPERADOR);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().Error(FALTA_OPERADOR);
+                return {};
             }
-            NodoOperador* Op = operador_buscar(")");
-            Insertar(&Inicio, &Ultimo, ")", OPERADOR, CONSTANTE, Op->GetPdp(), Op->GetPfp(),
-                     Op->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            const NodoOperador* Op = operador_buscar(")");
+            lista.emplace_back(")", OPERADOR, CONSTANTE, Op->GetPdp(), Op->GetPfp(),
+                               Op->GetAlcance());
             break;
         }
 
@@ -429,21 +360,16 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
-            NodoOperador* Op2 = operador_buscar(OpUnitario);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op2 = operador_buscar(OpUnitario);
             if (EstaEn(Expresion[p], "._)") || !Expresion[p] ||
                 (Op && !EstaEn(Expresion[p], "(+-"))) {
-                Buzon.SetIdentificadorAsociado(OpUnitario);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpUnitario);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpUnitario, OPERADOR, CONSTANTE, Op2->GetPdp(),
-                     Op2->GetPfp(), Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpUnitario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
@@ -452,26 +378,20 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
-            NodoOperador* Op2 = operador_buscar(OpBinario);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op2 = operador_buscar(OpBinario);
             if (EstaEn(Expresion[p], ".'_")) {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(OPERADOR_ILEGAL);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(OPERADOR_ILEGAL);
+                return {};
             }
             if (!Expresion[p] || (Op && !EstaEn(Expresion[p], "(+-"))) {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
-                     Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
@@ -485,20 +405,15 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
-            NodoOperador* Op2 = operador_buscar(OpBinario);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op2 = operador_buscar(OpBinario);
             if ((Op && !EstaEn(Expresion[p], "+-(")) || Expresion[p] == '_' || !Expresion[p]) {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
-                     Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
@@ -507,48 +422,37 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
-            NodoOperador* Op2 = operador_buscar(OpBinario);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op2 = operador_buscar(OpBinario);
             if ((Op && !EstaEn(Expresion[p], "+-(")) || Expresion[p] == '_' || !Expresion[p]) {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
-                     Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
         case 11: { // Operador !=
             char OpBinario[3] = {Expresion[p - 1], Expresion[p], '\0'};
             if (Expresion[p] != '=') {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(OPERADOR_ILEGAL);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(OPERADOR_ILEGAL);
+                return {};
             }
             for (p = p + 1; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
-            NodoOperador* Op2 = operador_buscar(OpBinario);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op2 = operador_buscar(OpBinario);
             if (!Expresion[p] || (Expresion[p] == '_') || (Op && !EstaEn(Expresion[p], "(+-"))) {
-                Buzon.SetIdentificadorAsociado(OpBinario);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpBinario);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
-                     Op2->GetAlcance());
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpBinario, OPERADOR, CONSTANTE, Op2->GetPdp(), Op2->GetPfp(),
+                               Op2->GetAlcance());
             break;
         }
 
@@ -557,272 +461,238 @@ Token* GetListaToken(const char* Expresion) {
             for (; Expresion[p] != '\0' && EsEspacio(Expresion[p]); ++p) {
             }
             char CaracterEnP[2] = {Expresion[p], '\0'};
-            NodoOperador* Op = operador_buscar(CaracterEnP);
+            const NodoOperador* Op = operador_buscar(CaracterEnP);
             if (!Expresion[p] || (Expresion[p] == '_') || (Op && !EstaEn(Expresion[p], "(+-"))) {
-                Buzon.SetIdentificadorAsociado(OpComa);
-                Buzon.Error(FALTA_OPERANDO);
-                LiberarListaToken(Inicio);
-                return nullptr;
+                ctx.buzon().SetIdentificadorAsociado(OpComa);
+                ctx.buzon().Error(FALTA_OPERANDO);
+                return {};
             }
-            Insertar(&Inicio, &Ultimo, OpComa, OPERADOR, CONSTANTE);
-            if (Buzon.GetHuboError()) {
-                LiberarListaToken(Inicio);
-                return nullptr;
-            }
+            lista.emplace_back(OpComa, OPERADOR, CONSTANTE, 0, 0, BINARIO);
             break;
         }
 
         default: {
             char Extranyo[2] = {Expresion[p - 1], '\0'};
-            Buzon.SetIdentificadorAsociado(Extranyo);
-            Buzon.Error(CARACTER_ILEGAL);
-            LiberarListaToken(Inicio);
-            return nullptr;
+            ctx.buzon().SetIdentificadorAsociado(Extranyo);
+            ctx.buzon().Error(CARACTER_ILEGAL);
+            return {};
         }
         }
     }
 
-    return Inicio;
+    return lista;
 }
 
-void PreprocesarExpresion(Token* Expresion) {
+void PreprocesarExpresion(dfd::TokenList& Expresion, dfd::ExecutionContext& ctx) {
     Token Ficticio(",", OPERADOR, CONSTANTE);
-    Token* Actual = Expresion;
-    Token* Anterior = &Ficticio;
+    const Token* Anterior = &Ficticio;
     int BalanzaParentesis = 0;
-    int NumeroDeParentesisAbiertos = 0;
     bool PrimeraVez = true;
 
-    while (Actual) {
-        if (Actual->GetTipoToken() == OPERADOR) {
-            char* Operador = Actual->GetOperador();
-            if (!std::strcmp(Operador, "(")) {
-                ++NumeroDeParentesisAbiertos;
+    for (auto& Actual : Expresion) {
+        if (Actual.GetTipoToken() == OPERADOR) {
+            const char* Operador = Actual.GetOperador();
+            if (std::strcmp(Operador, "(") == 0) {
                 ++BalanzaParentesis;
-            } else if (!std::strcmp(Operador, ")")) {
+            } else if (std::strcmp(Operador, ")") == 0) {
                 --BalanzaParentesis;
             }
 
             if (BalanzaParentesis < 0) {
-                Buzon.SetIdentificadorAsociado(")");
-                Buzon.Error(CERRADO_PARENTESIS_NO_ABIERTO);
+                ctx.buzon().SetIdentificadorAsociado(")");
+                ctx.buzon().Error(CERRADO_PARENTESIS_NO_ABIERTO);
                 return;
             }
 
             if (Anterior->GetTipoToken() == OPERADOR) {
-                if ((!std::strcmp(Operador, "+") || !std::strcmp(Operador, "-")) &&
-                    std::strcmp(Anterior->GetOperador(), ")")) {
-                    Actual->SetAlcanceOperador(UNITARIO);
-                    Actual->SetPdp(80);
-                    Actual->SetPfp(81);
+                if ((std::strcmp(Operador, "+") == 0 || std::strcmp(Operador, "-") == 0) &&
+                    std::strcmp(Anterior->GetOperador(), ")") != 0) {
+                    Actual.SetAlcanceOperador(UNITARIO);
+                    Actual.SetPdp(80);
+                    Actual.SetPfp(81);
                 }
-                if (Actual->GetAlcanceOperador() == BINARIO &&
-                    std::strcmp(Actual->GetOperador(), "(") &&
-                    std::strcmp(Anterior->GetOperador(), ")")) {
-                    Buzon.SetIdentificadorAsociado((PrimeraVez ? Actual : Anterior)->GetOperador());
-                    Buzon.Error(FALTA_OPERANDO);
+                if (Actual.GetAlcanceOperador() == BINARIO &&
+                    std::strcmp(Actual.GetOperador(), "(") != 0 &&
+                    std::strcmp(Anterior->GetOperador(), ")") != 0) {
+                    ctx.buzon().SetIdentificadorAsociado(
+                        (PrimeraVez ? &Actual : Anterior)->GetOperador());
+                    ctx.buzon().Error(FALTA_OPERANDO);
                     return;
                 }
                 if (Anterior->GetAlcanceOperador() == BINARIO &&
-                    std::strcmp(Anterior->GetOperador(), ")")) {
-                    if (Actual->GetAlcanceOperador() == BINARIO &&
-                        std::strcmp(Actual->GetOperador(), "(")) {
-                        Buzon.SetIdentificadorAsociado(PrimeraVez ? Actual->GetOperador()
-                                                                  : Anterior->GetOperador());
-                        Buzon.Error(FALTA_OPERANDO);
+                    std::strcmp(Anterior->GetOperador(), ")") != 0) {
+                    if (Actual.GetAlcanceOperador() == BINARIO &&
+                        std::strcmp(Actual.GetOperador(), "(") != 0) {
+                        ctx.buzon().SetIdentificadorAsociado(PrimeraVez ? Actual.GetOperador()
+                                                                        : Anterior->GetOperador());
+                        ctx.buzon().Error(FALTA_OPERANDO);
                         return;
                     }
                 }
-                if (!std::strcmp(Anterior->GetOperador(), ")") &&
-                    Actual->GetAlcanceOperador() == UNITARIO) {
-                    Buzon.SetIdentificadorAsociado(Actual->GetOperador());
-                    Buzon.Error(FALTA_OPERADOR);
+                if (std::strcmp(Anterior->GetOperador(), ")") == 0 &&
+                    Actual.GetAlcanceOperador() == UNITARIO) {
+                    ctx.buzon().SetIdentificadorAsociado(Actual.GetOperador());
+                    ctx.buzon().Error(FALTA_OPERADOR);
                     return;
                 }
             } else {
-                if (Actual->GetAlcanceOperador() == UNITARIO &&
+                if (Actual.GetAlcanceOperador() == UNITARIO &&
                     Anterior->GetTipoToken() == OPERANDO) {
-                    SetIdentificadorDesdeOperando(Anterior);
-                    Buzon.Error(FALTA_OPERADOR);
+                    SetIdentificadorDesdeOperando(*Anterior, ctx);
+                    ctx.buzon().Error(FALTA_OPERADOR);
                     return;
                 }
             }
         } else { // Actual == OPERANDO
             if (Anterior->GetTipoToken() == OPERANDO) {
-                SetIdentificadorDesdeOperando(Anterior);
-                Buzon.Error(FALTA_OPERADOR);
+                SetIdentificadorDesdeOperando(*Anterior, ctx);
+                ctx.buzon().Error(FALTA_OPERADOR);
                 return;
-            } else if (!std::strcmp(Anterior->GetOperador(), ")")) {
-                Buzon.SetIdentificadorAsociado(")");
-                Buzon.Error(FALTA_OPERADOR);
+            } else if (std::strcmp(Anterior->GetOperador(), ")") == 0) {
+                ctx.buzon().SetIdentificadorAsociado(")");
+                ctx.buzon().Error(FALTA_OPERADOR);
                 return;
             }
         }
 
-        Anterior = Actual;
-        Actual = Actual->GetSig();
+        Anterior = &Actual;
         PrimeraVez = true;
     }
 
-    if (BalanzaParentesis) {
-        Buzon.SetIdentificadorAsociado("(");
-        Buzon.Error(ABIERTO_PARENTESIS_NO_CERRADO);
+    if (BalanzaParentesis != 0) {
+        ctx.buzon().SetIdentificadorAsociado("(");
+        ctx.buzon().Error(ABIERTO_PARENTESIS_NO_CERRADO);
         return;
     }
 
-    Actual = Expresion;
-    while (Actual) {
-        if (Actual->GetTipoToken() == OPERANDO && Actual->GetSig()) {
-            Token* Siguiente = Actual->GetSig();
-
-            if (!std::strcmp(Siguiente->GetOperador(), "(")) {
-                Token* YoRecorro = Siguiente;
-                BalanzaParentesis = 0;
-                int Dimension = 1;
-                do {
-                    if (YoRecorro->GetTipoToken() == OPERADOR) {
-                        if (!std::strcmp(YoRecorro->GetOperador(), "(")) {
-                            ++BalanzaParentesis;
-                            YoRecorro = YoRecorro->GetSig();
-                            continue;
-                        }
-                        if (!std::strcmp(YoRecorro->GetOperador(), ")")) {
-                            --BalanzaParentesis;
-                            YoRecorro = YoRecorro->GetSig();
-                            continue;
-                        }
-                        if (BalanzaParentesis == 1 && !std::strcmp(YoRecorro->GetOperador(), ",")) {
-                            ++Dimension;
-                        }
+    // Insertar operadores implícitos de acceso a arreglo ($dim) y función (@nargs)
+    dfd::TokenList enriquecida;
+    enriquecida.reserve(Expresion.size() + 4);
+    for (std::size_t i = 0; i < Expresion.size(); ++i) {
+        enriquecida.push_back(Expresion[i]);
+        if (Expresion[i].GetTipoToken() == OPERANDO && (i + 1) < Expresion.size() &&
+            Expresion[i + 1].GetTipoToken() == OPERADOR &&
+            std::strcmp(Expresion[i + 1].GetOperador(), "(") == 0) {
+            std::size_t j = i + 1;
+            int balanza = 0;
+            int dimension = 1;
+            do {
+                if (Expresion[j].GetTipoToken() == OPERADOR) {
+                    const char* op = Expresion[j].GetOperador();
+                    if (std::strcmp(op, "(") == 0) {
+                        ++balanza;
+                    } else if (std::strcmp(op, ")") == 0) {
+                        --balanza;
+                    } else if (balanza == 1 && std::strcmp(op, ",") == 0) {
+                        ++dimension;
                     }
-                    YoRecorro = YoRecorro->GetSig();
-                } while (BalanzaParentesis);
-
-                char Buffer[16] = {'$', '\0'};
-                if (operador_funcion_buscar(Actual->GetOperador())) {
-                    Buffer[0] = '@';
                 }
-                std::snprintf(Buffer + 1, sizeof(Buffer) - 1, "%d", Dimension);
-                Token* Nuevo = new Token(Buffer, OPERADOR, CONSTANTE, 0, 0);
-                Nuevo->SetSig(Siguiente);
-                Actual->SetSig(Nuevo);
-                Actual = Siguiente;
+                ++j;
+            } while (balanza != 0 && j < Expresion.size());
+
+            char buffer[16] = {'$', '\0'};
+            if (operador_funcion_buscar(Expresion[i].GetOperador())) {
+                buffer[0] = '@';
             }
+            std::snprintf(buffer + 1, sizeof(buffer) - 1, "%d", dimension);
+            enriquecida.emplace_back(buffer, OPERADOR, CONSTANTE, 0, 0, UNITARIO);
         }
-        Actual = Actual->GetSig();
     }
+    Expresion = std::move(enriquecida);
 
     // Verificación del uso correcto de la coma (,)
-    int Tope = 0;
-    bool* PilaParentesis = new bool[static_cast<std::size_t>(NumeroDeParentesisAbiertos) + 2];
-    PilaParentesis[0] = false;
-    Actual = Expresion;
-    while (Actual) {
-        if (Actual->GetTipoToken() == OPERADOR) {
-            if (*Actual->GetOperador() == '(') {
-                PilaParentesis[++Tope] = false;
-            } else if (*Actual->GetOperador() == ')') {
-                --Tope;
-            } else if (*Actual->GetOperador() == '$' || *Actual->GetOperador() == '@') {
-                PilaParentesis[++Tope] = true;
-                Actual = Actual->GetSig();
-            } else if (*Actual->GetOperador() == ',') {
-                if (!PilaParentesis[Tope]) {
-                    Buzon.SetIdentificadorAsociado(",");
-                    Buzon.Error(ILEGAL_COMA_O_CADENA_VACIA);
-                    delete[] PilaParentesis;
+    std::vector<bool> pila_parentesis;
+    pila_parentesis.push_back(false);
+    for (std::size_t i = 0; i < Expresion.size(); ++i) {
+        if (Expresion[i].GetTipoToken() == OPERADOR) {
+            const char c = *Expresion[i].GetOperador();
+            if (c == '(') {
+                pila_parentesis.push_back(false);
+            } else if (c == ')') {
+                if (pila_parentesis.size() > 1) {
+                    pila_parentesis.pop_back();
+                }
+            } else if (c == '$' || c == '@') {
+                pila_parentesis.push_back(true);
+                ++i; // Salta el '(' inmediatamente posterior
+            } else if (c == ',') {
+                if (!pila_parentesis.back()) {
+                    ctx.buzon().SetIdentificadorAsociado(",");
+                    ctx.buzon().Error(ILEGAL_COMA_O_CADENA_VACIA);
                     return;
                 }
             }
         }
-        Actual = Actual->GetSig();
     }
-    delete[] PilaParentesis;
 }
 
-static void InsertarDeUltimo(Token* Nuevo, Token** Inicio, Token** Ultimo) {
-    if (!(*Ultimo)) {
-        *Inicio = Nuevo;
-    } else {
-        (*Ultimo)->SetSig(Nuevo);
-    }
-    *Ultimo = Nuevo;
-    Nuevo->SetSig(nullptr);
-}
+dfd::TokenList InfijoAPostfijo(dfd::TokenList& Infijo) {
+    dfd::TokenList pila;
+    dfd::TokenList postfijo;
+    postfijo.reserve(Infijo.size());
 
-Token* InfijoAPostfijo(Token* InicioInfijo) {
-    Token* Pila = nullptr;
-    Token* InicioPostfijo = nullptr;
-    Token* UltimoPostfijo = nullptr;
-
-    while (InicioInfijo) {
-        Token* Actual = InicioInfijo;
-        InicioInfijo = InicioInfijo->GetSig();
-
-        switch (Actual->GetTipoToken()) {
-        case OPERADOR:
-            if (!std::strcmp(Actual->GetOperador(), ")")) {
-                delete Actual;
-                Token* Auxiliar = Desapila(&Pila);
-                while (!(!std::strcmp(Auxiliar->GetOperador(), "(") &&
-                         (Auxiliar->GetTipoToken() == OPERADOR))) {
-                    InsertarDeUltimo(Auxiliar, &InicioPostfijo, &UltimoPostfijo);
-                    Auxiliar = Desapila(&Pila);
+    for (auto& actual : Infijo) {
+        switch (actual.GetTipoToken()) {
+        case OPERADOR: {
+            const char* op = actual.GetOperador();
+            if (std::strcmp(op, ")") == 0) {
+                while (!pila.empty() && !(pila.back().GetTipoToken() == OPERADOR &&
+                                          std::strcmp(pila.back().GetOperador(), "(") == 0)) {
+                    postfijo.push_back(std::move(pila.back()));
+                    pila.pop_back();
                 }
-                delete Auxiliar;
-                if (Pila && (*Pila->GetOperador() == '$' || *Pila->GetOperador() == '@') &&
-                    (Pila->GetTipoToken() == OPERADOR)) {
-                    InsertarDeUltimo(Desapila(&Pila), &InicioPostfijo, &UltimoPostfijo);
+                if (!pila.empty()) {
+                    pila.pop_back(); // Descarta '('
                 }
-            } else if (!std::strcmp(Actual->GetOperador(), ",")) {
-                delete Actual;
-                while (!(!std::strcmp(Pila->GetOperador(), "(") &&
-                         (Pila->GetTipoToken() == OPERADOR))) {
-                    InsertarDeUltimo(Desapila(&Pila), &InicioPostfijo, &UltimoPostfijo);
+                if (!pila.empty() && pila.back().GetTipoToken() == OPERADOR &&
+                    (*pila.back().GetOperador() == '$' || *pila.back().GetOperador() == '@')) {
+                    postfijo.push_back(std::move(pila.back()));
+                    pila.pop_back();
                 }
-            } else if (*Actual->GetOperador() == '$' || *Actual->GetOperador() == '@') {
-                Apila(&Pila, Actual);
+            } else if (std::strcmp(op, ",") == 0) {
+                while (!pila.empty() && !(pila.back().GetTipoToken() == OPERADOR &&
+                                          std::strcmp(pila.back().GetOperador(), "(") == 0)) {
+                    postfijo.push_back(std::move(pila.back()));
+                    pila.pop_back();
+                }
+            } else if (*op == '$' || *op == '@') {
+                pila.push_back(std::move(actual));
             } else {
-                bool ContinuarExtrayendo = true;
-                while (Pila && ContinuarExtrayendo) {
-                    if (Pila->GetPdp() >= Actual->GetPfp()) {
-                        InsertarDeUltimo(Desapila(&Pila), &InicioPostfijo, &UltimoPostfijo);
-                    } else {
-                        ContinuarExtrayendo = false;
-                    }
+                while (!pila.empty() && pila.back().GetPdp() >= actual.GetPfp()) {
+                    postfijo.push_back(std::move(pila.back()));
+                    pila.pop_back();
                 }
-                Apila(&Pila, Actual);
+                pila.push_back(std::move(actual));
             }
             break;
+        }
 
         case OPERANDO:
-            InsertarDeUltimo(Actual, &InicioPostfijo, &UltimoPostfijo);
+            postfijo.push_back(std::move(actual));
             break;
         }
     }
 
-    while (Pila) {
-        InsertarDeUltimo(Desapila(&Pila), &InicioPostfijo, &UltimoPostfijo);
+    while (!pila.empty()) {
+        postfijo.push_back(std::move(pila.back()));
+        pila.pop_back();
     }
-    return InicioPostfijo;
+
+    return postfijo;
 }
 
-Token* GetPostfijo(const char* Expresion) {
-    Token* Retorno = GetListaToken(Expresion);
-    if (!Retorno || Buzon.GetHuboError()) {
-        return nullptr;
+} // namespace
+
+dfd::TokenList GetPostfijo(const char* Expresion, dfd::ExecutionContext& ctx) {
+    dfd::TokenList infijo = GetListaToken(Expresion, ctx);
+    if (ctx.buzon().GetHuboError() || infijo.empty()) {
+        return {};
     }
 
-    PreprocesarExpresion(Retorno);
-    if (Buzon.GetHuboError()) {
-        LiberarListaToken(Retorno);
-        return nullptr;
+    PreprocesarExpresion(infijo, ctx);
+    if (ctx.buzon().GetHuboError()) {
+        return {};
     }
 
-    Retorno = InfijoAPostfijo(Retorno);
-    if (Buzon.GetHuboError()) {
-        LiberarListaToken(Retorno);
-        return nullptr;
-    }
-    return Retorno;
+    return InfijoAPostfijo(infijo);
 }

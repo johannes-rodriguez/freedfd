@@ -1,8 +1,12 @@
-#ifndef __ACCESO__ARREGLO__H__
-#define __ACCESO__ARREGLO__H__
+#ifndef FREEDFD_CORE_RUNTIME_ARREGLOS_H
+#define FREEDFD_CORE_RUNTIME_ARREGLOS_H
 
-#include <token.h>
+#include "token.h"
 
-void AccesoArreglo(Token** Pila, int Dim);
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
-#endif
+void AccesoArreglo(dfd::TokenList& Pila, int Dim, dfd::ExecutionContext& ctx);
+
+#endif // FREEDFD_CORE_RUNTIME_ARREGLOS_H

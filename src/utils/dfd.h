@@ -1,6 +1,8 @@
 #ifndef FREEDFD_UTILS_DFD_H
 #define FREEDFD_UTILS_DFD_H
 
+#include <atomic>
+
 // Respeta las definiciones de idioma enviadas desde CMakeLists.txt
 // y usa español como idioma por defecto si no se definió ninguno.
 #if !defined(__DFD__SPANISH__) && !defined(__DFD__PORTUGUESE__)
@@ -68,26 +70,20 @@ enum TipoError {
     PARAMETRO_NO_VARIABLE
 };
 
-/* Símbolos globales compartidos (definidos en src/core/runtime/global_state.cpp) */
-class BuzonDeErrores;
-extern BuzonDeErrores Buzon;
-
-extern int ContadorCajita;
-extern int ContadorCampoVariable;
-extern int ContadorVariable;
-extern int ContadorToken;
-extern int ContadorTabla;
-extern int ContadorNodoListaExpresiones;
-extern int ContadorVariableVector;
+/* Contadores atómicos de depuración para detectar fugas de memoria */
+extern std::atomic<int> ContadorCajita;
+extern std::atomic<int> ContadorCampoVariable;
+extern std::atomic<int> ContadorVariable;
+extern std::atomic<int> ContadorToken;
+extern std::atomic<int> ContadorTabla;
+extern std::atomic<int> ContadorNodoListaExpresiones;
+extern std::atomic<int> ContadorVariableVector;
 
 class EstadoPrograma {
   public:
     EstadoPrograma() = default;
+    Accion Modo = EDICION;
     bool AngulosEnGrados = true;
 };
-extern EstadoPrograma Estado;
-
-class PilaDeTablas;
-extern class PilaDeTablas PilaDeTablas;
 
 #endif // FREEDFD_UTILS_DFD_H

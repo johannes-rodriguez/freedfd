@@ -1,8 +1,12 @@
-#ifndef __TOKENIZA__H__
-#define __TOKENIZA__H__
+#ifndef FREEDFD_CORE_LEXER_TOKENIZA_H
+#define FREEDFD_CORE_LEXER_TOKENIZA_H
 
-#include <token.h>
+#include "token.h"
 
-Token* GetPostfijo(const char* Expresion);
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
-#endif
+dfd::TokenList GetPostfijo(const char* Expresion, dfd::ExecutionContext& ctx);
+
+#endif // FREEDFD_CORE_LEXER_TOKENIZA_H

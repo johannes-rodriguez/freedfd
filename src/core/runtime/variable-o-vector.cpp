@@ -1,89 +1,81 @@
 #include "variable-o-vector.h"
 
-#include "dfd-wrappers.h"
 #include "dfd.h"
 #include "errores.h"
 #include "evaluacion.h"
+#include "execution_context.h"
 #include "lista-expresiones.h"
 #include "numeric.h"
 #include "token.h"
 #include "tokeniza.h"
 
 #include <cstddef>
-#include <cstring>
 
 void VariableVector::Vacear() {
-    if (Identificador) {
-        delete[] Identificador;
-        Identificador = nullptr;
-    }
-    if (VectorIndices) {
-        delete[] VectorIndices;
-        VectorIndices = nullptr;
-    }
+    Identificador.clear();
+    VectorIndices.clear();
     Lista.Vacear();
 }
 
-void VariableVector::EvaluaIndices() {
-    ListaExpresiones& L = Lista;
-    L.Reset();
-    unsigned int* Vec = VectorIndices;
-    for (int j = 0; j < L.GetNItems(); ++j) {
-        Token* t = EvaluaPostfijo(L.Itera());
-        if (Buzon.GetHuboError()) {
+void VariableVector::EvaluaIndices(dfd::ExecutionContext& ctx) {
+    Lista.Reset();
+    for (int j = 0; j < Lista.GetNItems(); ++j) {
+        auto t = EvaluaPostfijo(Lista.Itera(), ctx);
+        if (!t || ctx.buzon().GetHuboError()) {
             return;
         }
         if (t->GetTipoDato() != REAL) {
-            delete t;
-            Buzon.Error(INDICES);
+            ctx.buzon().Error(INDICES);
             return;
         }
         const dfd::Real v = t->GetDatoReal();
-        delete t;
 
         unsigned int indice = 0;
         if (!dfd::numeric::is_valid_array_index(v, indice)) {
-            Buzon.Error(INDICES);
+            ctx.buzon().Error(INDICES);
             return;
         }
-        Vec[j] = indice;
+        VectorIndices[static_cast<std::size_t>(j)] = indice;
     }
 }
 
-void VariableVector::AlmacenaVectorInternal(char* Cadena) {
-    const int Largo = static_cast<int>(std::strlen(Cadena));
+void VariableVector::AlmacenaVectorInternal(std::string& Cadena, dfd::ExecutionContext& ctx) {
+    const std::size_t Largo = Cadena.size();
 
-    int ActualChar = 0;
+    std::size_t ActualChar = 0;
     for (; ActualChar < Largo && (Cadena[ActualChar] != '('); ++ActualChar) {
     }
-    const char tmp = Cadena[ActualChar];
-    Cadena[ActualChar] = '\0';
-    Token* t = GetPostfijo(Cadena);
-    Cadena[ActualChar] = tmp;
 
-    if (Buzon.GetHuboError()) {
+    const char tmp = (ActualChar < Largo) ? Cadena[ActualChar] : '\0';
+    if (ActualChar < Largo) {
+        Cadena[ActualChar] = '\0';
+    }
+    dfd::TokenList t = GetPostfijo(Cadena.c_str(), ctx);
+    if (ActualChar < Largo) {
+        Cadena[ActualChar] = tmp;
+    }
+
+    if (ctx.buzon().GetHuboError()) {
         return;
     }
 
-    if (!t) {
-        Buzon.Error(ILEGAL_COMA_O_CADENA_VACIA);
+    if (t.empty()) {
+        ctx.buzon().Error(ILEGAL_COMA_O_CADENA_VACIA);
         return;
     }
-    if ((t->GetTipoAlmacenamiento() != VARIABLE) || (t->GetSig())) {
-        LiberarListaToken(t);
-        Buzon.Error(SOLO_VARIABLES);
+    if (t.front().GetTipoAlmacenamiento() != VARIABLE || t.size() != 1) {
+        ctx.buzon().Error(SOLO_VARIABLES);
         return;
     }
 
-    Identificador = dfd_strdup(t->GetDatoStr());
-    delete t;
+    Identificador = t.front().GetDatoString();
 
-    if (Cadena[ActualChar] == '\0') {
+    if (ActualChar >= Largo) {
         return;
     }
 
     int EsCadena = 0;
-    int IniChar = ActualChar + 1;
+    std::size_t IniChar = ActualChar + 1;
     int Parent = 1;
     for (++ActualChar; (ActualChar < Largo) && (Parent > 0); ++ActualChar) {
         char& Casilla = Cadena[ActualChar];
@@ -100,50 +92,49 @@ void VariableVector::AlmacenaVectorInternal(char* Cadena) {
         if (!EsCadena && (((Casilla == ',') && (Parent == 1)) || ((Casilla == ')') && (!Parent)))) {
             const char Temp = Casilla;
             Casilla = '\0';
-            t = GetPostfijo(Cadena + IniChar);
+            t = GetPostfijo(Cadena.c_str() + IniChar, ctx);
             Casilla = Temp;
             IniChar = ActualChar + 1;
-            if (Buzon.GetHuboError()) {
+            if (ctx.buzon().GetHuboError()) {
                 return;
             }
-            if (!t) {
-                Buzon.Error(ILEGAL_COMA_O_CADENA_VACIA);
+            if (t.empty()) {
+                ctx.buzon().Error(ILEGAL_COMA_O_CADENA_VACIA);
                 return;
             }
-            Lista.Insertar(t);
+            Lista.Insertar(std::move(t));
         }
     }
 
-    if (Parent) {
-        Buzon.Error(ABIERTO_PARENTESIS_NO_CERRADO);
+    if (Parent != 0) {
+        ctx.buzon().Error(ABIERTO_PARENTESIS_NO_CERRADO);
         return;
     }
 
     const int n = Lista.GetNItems();
-    if (!n) {
-        Buzon.Error(NO_INDICES);
+    if (n == 0) {
+        ctx.buzon().Error(NO_INDICES);
         return;
     }
 
-    VectorIndices = new unsigned int[static_cast<std::size_t>(n)];
+    VectorIndices.assign(static_cast<std::size_t>(n), 0);
     if (ActualChar >= Largo) {
         return;
     }
 
-    t = GetPostfijo(Cadena + ActualChar);
-    if (t) {
-        LiberarListaToken(t);
-        Buzon.Error(SOLO_VARIABLES);
+    t = GetPostfijo(Cadena.c_str() + ActualChar, ctx);
+    if (!t.empty()) {
+        ctx.buzon().Error(SOLO_VARIABLES);
     }
 }
 
-void VariableVector::AlmacenaVector(const char* orig) {
+void VariableVector::AlmacenaVector(const char* orig, dfd::ExecutionContext& ctx) {
+    Vacear();
     if (!orig) {
-        Buzon.Error(ILEGAL_COMA_O_CADENA_VACIA);
+        ctx.buzon().Error(ILEGAL_COMA_O_CADENA_VACIA);
         return;
     }
 
-    char* Cadena = dfd_strdup(orig);
-    AlmacenaVectorInternal(Cadena);
-    delete[] Cadena;
+    std::string cadena(orig);
+    AlmacenaVectorInternal(cadena, ctx);
 }

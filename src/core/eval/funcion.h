@@ -1,53 +1,56 @@
-#ifndef __FUNCION__H__
-#define __FUNCION__H__
+#ifndef FREEDFD_CORE_EVAL_FUNCION_H
+#define FREEDFD_CORE_EVAL_FUNCION_H
 
 #include "token.h"
 
-// Generado con:
-// cat funcion.cpp | perl -nwe 'if (/\w+\s*\(\s*Token\s*\*/){chomp; print "void $_;\n"}' > funcion.h
-// y algo de edición manual.
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
-void MenosUnitario(Token** Pila);
-void Seno(Token** Pila);
-void Coseno(Token** Pila);
-void Tangente(Token** Pila);
-void SenoHiperbolico(Token** Pila);
-void CosenoHiperbolico(Token** Pila);
-void TangenteHiperbolica(Token** Pila);
-void ArcoSeno(Token** Pila);
-void ArcoCoseno(Token** Pila);
-void ArcoTangente(Token** Pila);
-void Exp(Token** Pila);
-void Log(Token** Pila);
-void Ln(Token** Pila);
-void Trunc(Token** Pila);
-void Round(Token** Pila);
-void Abs(Token** Pila);
-void Sqrt(Token** Pila);
-void Random(Token** Pila);
-void Not(Token** Pila);
-void Len(Token** Pila);
-void Relacion(Token** Pila, int Caso);
-void Menor(Token** Pila);
-void Mayor(Token** Pila);
-void MenorIgual(Token** Pila);
-void MayorIgual(Token** Pila);
-void Igual(Token** Pila);
-void NoIgual(Token** Pila);
-void LogicosBinarios(Token** Pila, int Caso);
-void And(Token** Pila);
-void Nand(Token** Pila);
-void Or(Token** Pila);
-void Nor(Token** Pila);
-void Xor(Token** Pila);
-void Xnor(Token** Pila);
-void Sumar(Token** Pila);
-void NumericosBinarios(Token** Pila, int Caso);
-void Restar(Token** Pila);
-void Multiplicar(Token** Pila);
-void Dividir(Token** Pila);
-void Modulo(Token** Pila);
-void Elevar(Token** Pila);
-void Substring(Token** Pila, int NArgumentos);
+void MenosUnitario(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Seno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Coseno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Tangente(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void SenoHiperbolico(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void CosenoHiperbolico(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void TangenteHiperbolica(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void ArcoSeno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void ArcoCoseno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void ArcoTangente(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Exp(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Log(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Ln(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Trunc(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Round(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Abs(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Sqrt(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Random(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Not(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Len(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
 
-#endif
+void Relacion(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx);
+void Menor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Mayor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void MenorIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void MayorIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Igual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void NoIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+
+void LogicosBinarios(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx);
+void And(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Nand(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Or(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Nor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Xor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Xnor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+
+void Sumar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void NumericosBinarios(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx);
+void Restar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Multiplicar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Dividir(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Modulo(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Elevar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx);
+void Substring(dfd::TokenList& Pila, int NArgumentos, dfd::ExecutionContext& ctx);
+
+#endif // FREEDFD_CORE_EVAL_FUNCION_H

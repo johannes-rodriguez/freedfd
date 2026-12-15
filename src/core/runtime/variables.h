@@ -5,64 +5,88 @@
 #include "numeric.h"
 #include "token.h"
 
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
+
 class CampoVariable {
     TipoDato Tipo;
     int Dimension;
 
     struct Cajita {
-        Cajita() : Indices(nullptr), DatoReal(0.0), Sig(nullptr) { ContadorCajita++; }
+        Cajita() { ContadorCajita++; }
+        Cajita(const Cajita& other)
+            : Indices(other.Indices), DatoStr(other.DatoStr), DatoReal(other.DatoReal),
+              DatoLogico(other.DatoLogico) {
+            ContadorCajita++;
+        }
+        Cajita(Cajita&& other) noexcept
+            : Indices(std::move(other.Indices)), DatoStr(std::move(other.DatoStr)),
+              DatoReal(other.DatoReal), DatoLogico(other.DatoLogico) {
+            ContadorCajita++;
+        }
+        Cajita& operator=(const Cajita&) = default;
+        Cajita& operator=(Cajita&&) noexcept = default;
         ~Cajita() { ContadorCajita--; }
 
-        unsigned int* Indices;
-        union {
-            char* DatoStr;
-            dfd::Real DatoReal;
-            bool DatoLogico;
-        };
-        Cajita* Sig;
-    }* Inicio;
+        std::vector<unsigned int> Indices;
+        std::string DatoStr;
+        dfd::Real DatoReal = 0.0;
+        bool DatoLogico = false;
+    };
+
+    std::vector<Cajita> Cajitas;
 
   public:
-    CampoVariable(Token* UnToken, unsigned* Indices, int Dim, const char* Id);
-    Token* Leer(unsigned* Indices, int Dim, const char* Id);
-    void AsignarValor(Token* UnToken, unsigned* Indices, int Dim, const char* Id);
+    CampoVariable(const Token& UnToken, const unsigned int* Indices, int Dim, const char* Id,
+                  dfd::ExecutionContext& ctx);
     ~CampoVariable();
+
+    std::optional<Token> Leer(const unsigned int* Indices, int Dim, const char* Id,
+                              dfd::ExecutionContext& ctx) const;
+    void AsignarValor(const Token& UnToken, const unsigned int* Indices, int Dim, const char* Id,
+                      dfd::ExecutionContext& ctx);
     TipoDato GetTipo() const { return Tipo; }
 };
 
 class Variable {
-    char* Identificador;
-    CampoVariable* Campo;
-    TipoDato Tipo;
-    bool FP;
-    bool FU;
-    Variable* VengoDe;
-    Variable* PrimerPadre;
-    Variable* Sig;
+    std::string Identificador;
+    std::shared_ptr<CampoVariable> Campo;
+    TipoDato Tipo = REAL;
+    bool FP = false;
+    bool FU = false;
+    Variable* VengoDe = nullptr;
+    Variable* PrimerPadre = nullptr;
 
   public:
-    Variable(const char* Id, Token* UnToken, Variable* Vengo, unsigned* Indices, int Dim);
+    Variable(const char* Id, const Token& UnToken, Variable* Vengo, const unsigned int* Indices,
+             int Dim, dfd::ExecutionContext& ctx);
     Variable(const char* Id, Variable* Vengo);
-    void AsignarValor(Token* UnToken, unsigned* Indices, int Dim);
-    Token* Leer(unsigned* Indices, int Dim);
+    ~Variable();
+
+    void AsignarValor(const Token& UnToken, const unsigned int* Indices, int Dim,
+                      dfd::ExecutionContext& ctx);
+    std::optional<Token> Leer(const unsigned int* Indices, int Dim,
+                              dfd::ExecutionContext& ctx) const;
 
     TipoDato GetTipo() const { return Tipo; }
     bool GetFP() const { return FP; }
     bool GetFU() const { return FU; }
     Variable* GetVengoDe() const { return VengoDe; }
-    Variable* GetSig() const { return Sig; }
     Variable* GetPrimerPadre() const { return PrimerPadre; }
 
-    CampoVariable* GetCampo() const { return Campo; }
-    void SetCampo(CampoVariable* UnCampo) { Campo = UnCampo; }
+    const std::shared_ptr<CampoVariable>& GetCampo() const { return Campo; }
+    void SetCampo(std::shared_ptr<CampoVariable> UnCampo) { Campo = std::move(UnCampo); }
 
-    char* GetIdentificador() const { return Identificador; }
-    void SetSig(Variable* UnSig) { Sig = UnSig; }
+    const char* GetIdentificador() const { return Identificador.c_str(); }
     void SetFP(bool UnFP) { FP = UnFP; }
     void SetFU(bool UnFU) { FU = UnFU; }
     void SetTipo(TipoDato UnTipo) { Tipo = UnTipo; }
-
-    ~Variable();
 };
 
 #endif // FREEDFD_CORE_RUNTIME_VARIABLES_H

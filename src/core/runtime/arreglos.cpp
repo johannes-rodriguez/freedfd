@@ -7,75 +7,64 @@
 
 #include "entorno-ejecucion.h"
 #include "errores.h"
+#include "execution_context.h"
 #include "numeric.h"
 #include "token.h"
 
 #include <cstddef>
+#include <vector>
 
-void AccesoArreglo(Token** Pila, int Dim) {
+void AccesoArreglo(dfd::TokenList& Pila, int Dim, dfd::ExecutionContext& ctx) {
     if (Dim <= 0) {
-        Buzon.Error(INDICES);
+        ctx.buzon().Error(INDICES);
         return;
     }
 
     const std::size_t dim_sz = static_cast<std::size_t>(Dim);
-    unsigned int* Indices = new unsigned int[dim_sz];
-    Token** TokenIndice = new Token*[dim_sz];
-    Token* YoRecorro = *Pila;
+    if (Pila.size() < dim_sz + 1) {
+        ctx.buzon().Error(ERROR_INDEFINIDO);
+        return;
+    }
 
-    for (int i = 0; i < Dim; ++i) {
-        TokenIndice[i] = EntornoEjecucion_BuscaSimbolo(YoRecorro);
-        if (Buzon.GetHuboError()) {
-            for (int j = 0; j < i; ++j) {
-                BorrarTokenSiEsVariable(TokenIndice[j]);
-            }
-            delete[] TokenIndice;
-            delete[] Indices;
+    std::vector<unsigned int> indices(dim_sz, 0);
+    std::vector<Token> token_indices;
+    token_indices.reserve(dim_sz);
+
+    // El tope de la pila (back) contiene el último índice; hacia abajo están
+    // los índices previos y finalmente el nombre del arreglo en [size - 1 - Dim].
+    for (std::size_t i = 0; i < dim_sz; ++i) {
+        const Token& item = Pila[Pila.size() - 1 - i];
+        auto resuelto = EntornoEjecucion_BuscaSimbolo(item, ctx);
+        if (!resuelto || ctx.buzon().GetHuboError()) {
             return;
         }
-        YoRecorro = YoRecorro->GetSig();
+        token_indices.push_back(std::move(*resuelto));
     }
 
-    bool Error = false;
-    for (int i = 0; i < Dim; ++i) {
-        if (TokenIndice[i]->GetTipoDato() != REAL) {
-            Error = true;
-            break;
+    const Token& nombre_arreglo = Pila[Pila.size() - 1 - dim_sz];
+
+    for (std::size_t i = 0; i < dim_sz; ++i) {
+        if (token_indices[i].GetTipoDato() != REAL) {
+            ctx.buzon().SetIdentificadorAsociado(nombre_arreglo.GetDatoStr());
+            ctx.buzon().Error(INDICES);
+            return;
         }
         unsigned int indice = 0;
-        if (!dfd::numeric::is_valid_array_index(TokenIndice[i]->GetDatoReal(), indice)) {
-            Error = true;
-            break;
+        if (!dfd::numeric::is_valid_array_index(token_indices[i].GetDatoReal(), indice)) {
+            ctx.buzon().SetIdentificadorAsociado(nombre_arreglo.GetDatoStr());
+            ctx.buzon().Error(INDICES);
+            return;
         }
-        Indices[Dim - 1 - i] = indice;
+        indices[dim_sz - 1 - i] = indice;
     }
 
-    if (Error) {
-        Buzon.SetIdentificadorAsociado(YoRecorro->GetDatoStr());
-        Buzon.Error(INDICES);
-        for (int j = 0; j < Dim; ++j) {
-            BorrarTokenSiEsVariable(TokenIndice[j]);
-        }
-        delete[] TokenIndice;
-        delete[] Indices;
+    auto token_retorno = ctx.pila().Leer(nombre_arreglo.GetDatoStr(), indices.data(), Dim, ctx);
+    if (!token_retorno || ctx.buzon().GetHuboError()) {
         return;
     }
 
-    Token* TokenRetorno = PilaDeTablas.Leer(YoRecorro->GetDatoStr(), Indices, Dim);
-    for (int i = 0; i < Dim; ++i) {
-        BorrarTokenSiEsVariable(TokenIndice[i]);
+    for (std::size_t i = 0; i < dim_sz + 1; ++i) {
+        Pila.pop_back();
     }
-
-    delete[] Indices;
-    delete[] TokenIndice;
-
-    if (Buzon.GetHuboError()) {
-        return;
-    }
-
-    for (int i = 0; i < Dim + 1; ++i) {
-        delete Desapila(Pila);
-    }
-
-    Apila(Pila, TokenRetorno);
+    Pila.push_back(std::move(*token_retorno));
 }

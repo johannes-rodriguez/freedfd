@@ -3,74 +3,67 @@
 #include "compat.h"
 #include "dfd.h"
 #include "errores.h"
+#include "execution_context.h"
 
-Tabla::Tabla() : Inicio(nullptr), Sig(nullptr) {
+Tabla::Tabla() {
     ContadorTabla++;
-}
-
-Variable* Tabla::Buscar(const char* Id) {
-    // TODO: optimizar búsqueda con tabla hash
-    Variable* Aux = Inicio;
-    while (Aux) {
-        if (dfd::compat::str_icmp(Id, Aux->GetIdentificador()) == 0) {
-            break;
-        }
-        Aux = Aux->GetSig();
-    }
-    return Aux;
-}
-
-Token* Tabla::Leer(const char* Id, unsigned* Indices, int Dim) {
-    Variable* Aux = Buscar(Id);
-    if (!Aux) {
-        Buzon.SetIdentificadorAsociado(Id);
-        Buzon.Error(VARIABLE_NO_EXISTE);
-        return nullptr;
-    }
-    return Aux->Leer(Indices, Dim);
 }
 
 Tabla::~Tabla() {
     ContadorTabla--;
-    while (Inicio) {
-        Variable* Aux = Inicio;
-        Inicio = Inicio->GetSig();
-        if (Aux->GetFU() && !Aux->GetFP()) {
-            delete Aux->GetCampo();
+}
+
+Variable* Tabla::Buscar(const char* Id) const {
+    if (!Id) {
+        return nullptr;
+    }
+    for (const auto& var : Variables) {
+        if (dfd::compat::str_icmp(Id, var->GetIdentificador()) == 0) {
+            return var.get();
         }
-        delete Aux;
     }
+    return nullptr;
 }
 
-Variable* Tabla::Crear(const char* Id, Token* UnToken, Variable* Vengo, unsigned* Indices,
-                       int Dim) {
-    Variable* NuevaVariable = new Variable(Id, UnToken, Vengo, Indices, Dim);
-    if (Buzon.GetHuboError()) {
-        delete NuevaVariable;
+std::optional<Token> Tabla::Leer(const char* Id, const unsigned int* Indices, int Dim,
+                                 dfd::ExecutionContext& ctx) const {
+    Variable* aux = Buscar(Id);
+    if (!aux) {
+        ctx.buzon().SetIdentificadorAsociado(Id);
+        ctx.buzon().Error(VARIABLE_NO_EXISTE);
+        return std::nullopt;
+    }
+    return aux->Leer(Indices, Dim, ctx);
+}
+
+Variable* Tabla::Crear(const char* Id, const Token& UnToken, Variable* Vengo,
+                       const unsigned int* Indices, int Dim, dfd::ExecutionContext& ctx) {
+    auto nueva = std::make_unique<Variable>(Id, UnToken, Vengo, Indices, Dim, ctx);
+    if (ctx.buzon().GetHuboError()) {
         return nullptr;
     }
-    NuevaVariable->SetSig(Inicio);
-    Inicio = NuevaVariable;
-    return NuevaVariable;
+    Variable* raw = nueva.get();
+    Variables.push_back(std::move(nueva));
+    return raw;
 }
 
-Variable* Tabla::Crear(const char* Id, Variable* Vengo, bool FP) {
-    Variable* NuevaVariable = new Variable(Id, Vengo);
-    NuevaVariable->SetFP(FP);
-    if (Buzon.GetHuboError()) {
-        delete NuevaVariable;
+Variable* Tabla::Crear(const char* Id, Variable* Vengo, bool FP, dfd::ExecutionContext& ctx) {
+    auto nueva = std::make_unique<Variable>(Id, Vengo);
+    nueva->SetFP(FP);
+    if (ctx.buzon().GetHuboError()) {
         return nullptr;
     }
-    NuevaVariable->SetSig(Inicio);
-    Inicio = NuevaVariable;
-    return NuevaVariable;
+    Variable* raw = nueva.get();
+    Variables.push_back(std::move(nueva));
+    return raw;
 }
 
-void Tabla::AsignarValor(const char* Id, Token* UnToken, unsigned* Indices, int Dim) {
-    Variable* Aux = Buscar(Id);
-    if (!Aux) {
-        Crear(Id, UnToken, nullptr, Indices, Dim);
+void Tabla::AsignarValor(const char* Id, const Token& UnToken, const unsigned int* Indices, int Dim,
+                         dfd::ExecutionContext& ctx) {
+    Variable* aux = Buscar(Id);
+    if (!aux) {
+        Crear(Id, UnToken, nullptr, Indices, Dim, ctx);
     } else {
-        Aux->AsignarValor(UnToken, Indices, Dim);
+        aux->AsignarValor(UnToken, Indices, Dim, ctx);
     }
 }

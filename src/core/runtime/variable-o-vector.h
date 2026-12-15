@@ -1,40 +1,56 @@
-#ifndef __VAR__VECTORES__
-#define __VAR__VECTORES__
+#ifndef FREEDFD_CORE_RUNTIME_VARIABLE_O_VECTOR_H
+#define FREEDFD_CORE_RUNTIME_VARIABLE_O_VECTOR_H
 
-/* Esto se puede mejorar, no creo que uno necesite
- * hacer listas */
+#include "dfd.h"
+#include "lista-expresiones.h"
 
-#include <lista-expresiones.h>
+#include <string>
+#include <vector>
+
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
 class VariableVector {
-    char* Identificador;
+    std::string Identificador;
     ListaExpresiones Lista;
-    unsigned int* VectorIndices;
+    std::vector<unsigned int> VectorIndices;
 
-    void AlmacenaVectorInternal(char*);
+    void AlmacenaVectorInternal(std::string& Cadena, dfd::ExecutionContext& ctx);
 
   public:
-    VariableVector() {
+    VariableVector() { ContadorVariableVector++; }
+    VariableVector(const VariableVector& other)
+        : Identificador(other.Identificador), Lista(other.Lista),
+          VectorIndices(other.VectorIndices) {
         ContadorVariableVector++;
-        Identificador = 0;
-        VectorIndices = 0;
     }
+    VariableVector(VariableVector&& other) noexcept
+        : Identificador(std::move(other.Identificador)), Lista(std::move(other.Lista)),
+          VectorIndices(std::move(other.VectorIndices)) {
+        ContadorVariableVector++;
+    }
+    VariableVector& operator=(const VariableVector&) = default;
+    VariableVector& operator=(VariableVector&&) noexcept = default;
     ~VariableVector() {
         ContadorVariableVector--;
         Vacear();
     }
 
-    const char* GetIdentificador() { return Identificador; }
+    const char* GetIdentificador() const {
+        return Identificador.empty() ? nullptr : Identificador.c_str();
+    }
 
-    unsigned int* GetVectorIndices() { return VectorIndices; }
+    const unsigned int* GetVectorIndices() const {
+        return VectorIndices.empty() ? nullptr : VectorIndices.data();
+    }
 
     ListaExpresiones& GetLista() { return Lista; }
+    const ListaExpresiones& GetLista() const { return Lista; }
 
-    void EvaluaIndices();
-
+    void EvaluaIndices(dfd::ExecutionContext& ctx);
     void Vacear();
-
-    void AlmacenaVector(const char*);
+    void AlmacenaVector(const char* orig, dfd::ExecutionContext& ctx);
 };
 
-#endif
+#endif // FREEDFD_CORE_RUNTIME_VARIABLE_O_VECTOR_H

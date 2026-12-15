@@ -1,15 +1,7 @@
-#ifndef __WRAPPERS_H
-#define __WRAPPERS_H
+#ifndef FREEDFD_UTILS_DFD_WRAPPERS_H
+#define FREEDFD_UTILS_DFD_WRAPPERS_H
 
-#include <token.h>
-
-// Similar al strdup de string.h, pero esta usa "new" y no "malloc".
+// Similar a strdup de string.h, reservando memoria con new[].
 char* dfd_strdup(const char* example);
 
-/* Funciones para manejar pilas de Tokens */
-/* Deberíamos usar STL? */
-
-void Apila(Token** Inicio, Token* Nuevo);
-Token* Desapila(Token** Inicio);
-
-#endif
+#endif // FREEDFD_UTILS_DFD_WRAPPERS_H

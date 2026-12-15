@@ -1,50 +1,72 @@
-#ifndef __ENTORNO_EJECUCION_H__
-#define __ENTORNO_EJECUCION_H__
+#ifndef FREEDFD_CORE_RUNTIME_ENTORNO_EJECUCION_H
+#define FREEDFD_CORE_RUNTIME_ENTORNO_EJECUCION_H
 
-#include <tabla-simbolos.h>
-#include <token.h>
+#include "tabla-simbolos.h"
+#include "token.h"
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
 class PilaDeTablas {
-
-    Tabla* Tope;
+    std::vector<std::unique_ptr<Tabla>> Tablas;
 
   public:
-    PilaDeTablas() { Tope = 0; }
-    void Apilar(Tabla* UnaTabla) {
-        UnaTabla->SetSig(Tope);
-        Tope = UnaTabla;
+    PilaDeTablas() = default;
+    ~PilaDeTablas() = default;
+
+    PilaDeTablas(const PilaDeTablas&) = delete;
+    PilaDeTablas& operator=(const PilaDeTablas&) = delete;
+
+    void Apilar(std::unique_ptr<Tabla> UnaTabla) {
+        if (UnaTabla) {
+            Tablas.push_back(std::move(UnaTabla));
+        }
     }
+
     void Desapilar() {
-        Tabla* Aux;
-        Aux = Tope;
-        Tope = Tope->GetSig();
-        delete Aux;
+        if (!Tablas.empty()) {
+            Tablas.pop_back();
+        }
     }
 
-    Variable* Crear(char* Id, Token* UnToken, Variable* Vengo, unsigned* Indices, int Dim) {
-        return Tope->Crear(Id, UnToken, Vengo, Indices, Dim);
+    Variable* Crear(const char* Id, const Token& UnToken, Variable* Vengo,
+                    const unsigned int* Indices, int Dim, dfd::ExecutionContext& ctx) {
+        return Tablas.empty() ? nullptr
+                              : Tablas.back()->Crear(Id, UnToken, Vengo, Indices, Dim, ctx);
     }
-    Variable* Crear(char* Id, Variable* Vengo, bool FP) { return Tope->Crear(Id, Vengo, FP); }
 
-    Variable* Buscar(const char* Id);
-
-    void AsignarValor(const char* Id, Token* UnToken, unsigned* Indices, int Dim) {
-
-        Tope->AsignarValor(Id, UnToken, Indices, Dim);
-        return;
+    Variable* Crear(const char* Id, Variable* Vengo, bool FP, dfd::ExecutionContext& ctx) {
+        return Tablas.empty() ? nullptr : Tablas.back()->Crear(Id, Vengo, FP, ctx);
     }
-    Tabla* GetTope() { return Tope; }
-    Token* Leer(const char* Id, unsigned* Indices, int Dim);
-    void ActualizarVariables(Variable*);
+
+    Variable* Buscar(const char* Id, dfd::ExecutionContext& ctx) const;
+
+    void AsignarValor(const char* Id, const Token& UnToken, const unsigned int* Indices, int Dim,
+                      dfd::ExecutionContext& ctx) {
+        if (!Tablas.empty()) {
+            Tablas.back()->AsignarValor(Id, UnToken, Indices, Dim, ctx);
+        }
+    }
+
+    Tabla* GetTope() const { return Tablas.empty() ? nullptr : Tablas.back().get(); }
+    bool EstaVacia() const { return Tablas.empty(); }
+
+    std::optional<Token> Leer(const char* Id, const unsigned int* Indices, int Dim,
+                              dfd::ExecutionContext& ctx) const;
+    void ActualizarVariables(Variable* Muestra);
     void Vacear();
 };
 
 /* Busca el valor de una variable en el entorno de ejecución actual. */
-Token* EntornoEjecucion_BuscaSimbolo(const char* symbol);
+std::optional<Token> EntornoEjecucion_BuscaSimbolo(const char* symbol, dfd::ExecutionContext& ctx);
+
 /* Busca el valor de una variable en el entorno de ejecución actual.
- * Si el token que llega es una constante, retorna el mismo token */
-Token* EntornoEjecucion_BuscaSimbolo(Token* symbol);
+ * Si el token que llega es una constante, retorna una copia del mismo token. */
+std::optional<Token> EntornoEjecucion_BuscaSimbolo(const Token& symbol, dfd::ExecutionContext& ctx);
 
-void ActualizarVariables(Variable*);
-
-#endif
+#endif // FREEDFD_CORE_RUNTIME_ENTORNO_EJECUCION_H

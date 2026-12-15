@@ -8,6 +8,7 @@
 #include "dfd.h"
 #include "entorno-ejecucion.h"
 #include "errores.h"
+#include "execution_context.h"
 #include "numeric.h"
 #include "token.h"
 
@@ -15,176 +16,180 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
-static bool ReportarEstadoMatematico(dfd::numeric::MathStatus status) {
+namespace {
+
+bool ReportarEstadoMatematico(dfd::numeric::MathStatus status, dfd::ExecutionContext& ctx) {
     switch (status) {
     case dfd::numeric::MathStatus::Ok:
         return false;
     case dfd::numeric::MathStatus::Overflow:
-        Buzon.Error(DESBORDAMIENTO);
+        ctx.buzon().Error(DESBORDAMIENTO);
         return true;
     case dfd::numeric::MathStatus::Underflow:
-        Buzon.Error(DESBORDAMIENTO_NEGATIVO);
+        ctx.buzon().Error(DESBORDAMIENTO_NEGATIVO);
         return true;
     case dfd::numeric::MathStatus::DivisionByZero:
-        Buzon.Error(DIVISION_POR_CERO);
+        ctx.buzon().Error(DIVISION_POR_CERO);
         return true;
     case dfd::numeric::MathStatus::DomainError:
     default:
-        Buzon.Error(LLAMADO_DE_FUNCION_NO_VALIDO);
+        ctx.buzon().Error(LLAMADO_DE_FUNCION_NO_VALIDO);
         return true;
     }
 }
 
-static bool NoEsReal(Token* UnToken) {
-    if (UnToken->GetTipoDato() != REAL) {
-        Buzon.Error(OPERADOR_ILEGAL);
-        return true;
-    }
-    return false;
-}
-
-static bool NoEsLogico(Token* UnToken) {
-    if (UnToken->GetTipoDato() != LOGICO) {
-        Buzon.Error(OPERADOR_LOGICO_ILEGAL);
+bool NoEsReal(const Token& UnToken, dfd::ExecutionContext& ctx) {
+    if (UnToken.GetTipoDato() != REAL) {
+        ctx.buzon().Error(OPERADOR_ILEGAL);
         return true;
     }
     return false;
 }
 
-static bool NoEsString(Token* UnToken) {
-    if (UnToken->GetTipoDato() != STRING) {
-        Buzon.Error(OPERADOR_ILEGAL);
+bool NoEsLogico(const Token& UnToken, dfd::ExecutionContext& ctx) {
+    if (UnToken.GetTipoDato() != LOGICO) {
+        ctx.buzon().Error(OPERADOR_LOGICO_ILEGAL);
         return true;
     }
     return false;
 }
 
-template <class TIPO> static Token* ConsigueToken(TIPO Valor) {
-    return new Token(Valor, OPERANDO, CONSTANTE);
+bool NoEsString(const Token& UnToken, dfd::ExecutionContext& ctx) {
+    if (UnToken.GetTipoDato() != STRING) {
+        ctx.buzon().Error(OPERADOR_ILEGAL);
+        return true;
+    }
+    return false;
 }
 
-template <typename Fn> static void AplicarUnariaReal(Token** Pila, Fn fn) {
-    Token* Operando = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+template <typename Fn>
+void AplicarUnariaReal(dfd::TokenList& Pila, dfd::ExecutionContext& ctx, Fn fn) {
+    auto operando = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!operando || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (NoEsReal(Operando)) {
-        BorrarTokenSiEsVariable(Operando);
+    if (NoEsReal(*operando, ctx)) {
         return;
     }
 
-    const dfd::Real entrada = static_cast<dfd::Real>(Operando->GetDatoReal());
-    BorrarTokenSiEsVariable(Operando);
-
+    const dfd::Real entrada = operando->GetDatoReal();
     dfd::Real resultado = 0.0;
-    if (ReportarEstadoMatematico(fn(entrada, resultado))) {
+    if (ReportarEstadoMatematico(fn(entrada, resultado), ctx)) {
         return;
     }
 
-    Token* TokenRetorno = ConsigueToken(resultado);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    Pila.pop_back();
+    Pila.emplace_back(resultado, OPERANDO, CONSTANTE);
 }
+
+} // namespace
 
 // ============================================================================
 // Funciones unarias
 // ============================================================================
 
-void MenosUnitario(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
+void MenosUnitario(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, [](dfd::Real x, dfd::Real& out) {
         out = dfd::numeric::normalize_zero(-x);
         return dfd::numeric::MathStatus::Ok;
     });
 }
 
-void Seno(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::sin_val(x, Estado.AngulosEnGrados, out);
+void Seno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::sin_val(x, grados, out);
     });
 }
 
-void Coseno(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::cos_val(x, Estado.AngulosEnGrados, out);
+void Coseno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::cos_val(x, grados, out);
     });
 }
 
-void Tangente(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::tan_val(x, Estado.AngulosEnGrados, out);
+void Tangente(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::tan_val(x, grados, out);
     });
 }
 
-void SenoHiperbolico(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::sinh_val);
+void SenoHiperbolico(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::sinh_val);
 }
 
-void CosenoHiperbolico(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::cosh_val);
+void CosenoHiperbolico(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::cosh_val);
 }
 
-void TangenteHiperbolica(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::tanh_val);
+void TangenteHiperbolica(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::tanh_val);
 }
 
-void ArcoSeno(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::asin_val(x, Estado.AngulosEnGrados, out);
+void ArcoSeno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::asin_val(x, grados, out);
     });
 }
 
-void ArcoCoseno(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::acos_val(x, Estado.AngulosEnGrados, out);
+void ArcoCoseno(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::acos_val(x, grados, out);
     });
 }
 
-void ArcoTangente(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
-        return dfd::numeric::atan_val(x, Estado.AngulosEnGrados, out);
+void ArcoTangente(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    const bool grados = ctx.estado().AngulosEnGrados;
+    AplicarUnariaReal(Pila, ctx, [grados](dfd::Real x, dfd::Real& out) {
+        return dfd::numeric::atan_val(x, grados, out);
     });
 }
 
-void Exp(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::exp_val);
+void Exp(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::exp_val);
 }
 
-void Log(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::log10_val);
+void Log(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::log10_val);
 }
 
-void Ln(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::ln_val);
+void Ln(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::ln_val);
 }
 
-void Trunc(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
+void Trunc(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, [](dfd::Real x, dfd::Real& out) {
         out = dfd::numeric::normalize_zero(std::trunc(x));
         return dfd::numeric::MathStatus::Ok;
     });
 }
 
-void Round(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
+void Round(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, [](dfd::Real x, dfd::Real& out) {
         out = dfd::numeric::normalize_zero(std::round(x));
         return dfd::numeric::MathStatus::Ok;
     });
 }
 
-void Abs(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real x, dfd::Real& out) {
+void Abs(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, [](dfd::Real x, dfd::Real& out) {
         out = dfd::numeric::normalize_zero(std::fabs(x));
         return dfd::numeric::MathStatus::Ok;
     });
 }
 
-void Sqrt(Token** Pila) {
-    AplicarUnariaReal(Pila, dfd::numeric::sqrt_val);
+void Sqrt(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, dfd::numeric::sqrt_val);
 }
 
-void Random(Token** Pila) {
-    AplicarUnariaReal(Pila, [](dfd::Real dominio, dfd::Real& out) {
+void Random(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    AplicarUnariaReal(Pila, ctx, [](dfd::Real dominio, dfd::Real& out) {
         if (!std::isfinite(dominio) || dominio <= 0.0) {
             return dfd::numeric::MathStatus::DomainError;
         }
@@ -197,317 +202,267 @@ void Random(Token** Pila) {
     });
 }
 
-void Not(Token** Pila) {
-    Token* Operando = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void Not(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    auto operando = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!operando || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (NoEsLogico(Operando)) {
-        BorrarTokenSiEsVariable(Operando);
+    if (NoEsLogico(*operando, ctx)) {
         return;
     }
-    const bool ValorRetorno = !Operando->GetDatoLogico();
-    BorrarTokenSiEsVariable(Operando);
-
-    Token* TokenRetorno = ConsigueToken(ValorRetorno);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    const bool valor_retorno = !operando->GetDatoLogico();
+    Pila.pop_back();
+    Pila.emplace_back(valor_retorno, OPERANDO, CONSTANTE);
 }
 
-void Len(Token** Pila) {
-    Token* Operando = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void Len(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    auto operando = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!operando || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (NoEsString(Operando)) {
-        BorrarTokenSiEsVariable(Operando);
+    if (NoEsString(*operando, ctx)) {
         return;
     }
-    const dfd::Real ValorRetorno = static_cast<dfd::Real>(std::strlen(Operando->GetDatoStr()));
-    BorrarTokenSiEsVariable(Operando);
-
-    Token* TokenRetorno = ConsigueToken(ValorRetorno);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    const dfd::Real valor_retorno = static_cast<dfd::Real>(operando->GetDatoString().size());
+    Pila.pop_back();
+    Pila.emplace_back(valor_retorno, OPERANDO, CONSTANTE);
 }
 
 // ============================================================================
 // Operadores relacionales
 // ============================================================================
 
-void Relacion(Token** Pila, int Caso) {
-    Token* Op2 = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void Relacion(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx) {
+    auto op2 = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!op2 || ctx.buzon().GetHuboError()) {
         return;
     }
-    Token* Op1 = EntornoEjecucion_BuscaSimbolo((*Pila)->GetSig());
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(Op2);
+    auto op1 = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 2], ctx);
+    if (!op1 || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (Op1->GetTipoDato() != Op2->GetTipoDato()) {
-        BorrarTokenSiEsVariable(Op2);
-        BorrarTokenSiEsVariable(Op1);
-        Buzon.Error(LOS_TIPOS_NO_COINCIDEN);
+    if (op1->GetTipoDato() != op2->GetTipoDato()) {
+        ctx.buzon().Error(LOS_TIPOS_NO_COINCIDEN);
         return;
     }
 
-    const TipoDato Tipo = Op1->GetTipoDato();
-    bool Respuesta = false;
+    const TipoDato tipo = op1->GetTipoDato();
+    bool respuesta = false;
 
     switch (Caso) {
     case 1:
     case 4:
-        switch (Tipo) {
+        switch (tipo) {
         case REAL:
-            Respuesta = (Op1->GetDatoReal() < Op2->GetDatoReal());
+            respuesta = (op1->GetDatoReal() < op2->GetDatoReal());
             break;
         case STRING:
-            Respuesta = (std::strcmp(Op1->GetDatoStr(), Op2->GetDatoStr()) < 0);
+            respuesta = (op1->GetDatoString() < op2->GetDatoString());
             break;
         default:
-            Buzon.Error(OPERADOR_LOGICO_ILEGAL);
-            break;
+            ctx.buzon().Error(OPERADOR_LOGICO_ILEGAL);
+            return;
         }
         break;
 
     case 2:
     case 3:
-        switch (Tipo) {
+        switch (tipo) {
         case REAL:
-            Respuesta = (Op1->GetDatoReal() > Op2->GetDatoReal());
+            respuesta = (op1->GetDatoReal() > op2->GetDatoReal());
             break;
         case STRING:
-            Respuesta = (std::strcmp(Op1->GetDatoStr(), Op2->GetDatoStr()) > 0);
+            respuesta = (op1->GetDatoString() > op2->GetDatoString());
             break;
         default:
-            Buzon.Error(OPERADOR_LOGICO_ILEGAL);
-            break;
+            ctx.buzon().Error(OPERADOR_LOGICO_ILEGAL);
+            return;
         }
         break;
 
     case 5:
     case 6:
-        switch (Tipo) {
+        switch (tipo) {
         case REAL:
-            Respuesta = (Op1->GetDatoReal() == Op2->GetDatoReal());
+            respuesta = (op1->GetDatoReal() == op2->GetDatoReal());
             break;
         case STRING:
-            Respuesta = (std::strcmp(Op1->GetDatoStr(), Op2->GetDatoStr()) == 0);
+            respuesta = (op1->GetDatoString() == op2->GetDatoString());
             break;
         case LOGICO:
-            Respuesta = (Op1->GetDatoLogico() == Op2->GetDatoLogico());
+            respuesta = (op1->GetDatoLogico() == op2->GetDatoLogico());
             break;
         }
         break;
 
     default:
-        Buzon.Error(ERROR_INDEFINIDO);
-        break;
-    }
-
-    BorrarTokenSiEsVariable(Op1);
-    BorrarTokenSiEsVariable(Op2);
-    if (Buzon.GetHuboError()) {
+        ctx.buzon().Error(ERROR_INDEFINIDO);
         return;
     }
 
     if (Caso == 3 || Caso == 4 || Caso == 6) {
-        Respuesta = !Respuesta;
+        respuesta = !respuesta;
     }
 
-    Token* TokenRetorno = ConsigueToken(Respuesta);
-    delete Desapila(Pila);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    Pila.pop_back();
+    Pila.pop_back();
+    Pila.emplace_back(respuesta, OPERANDO, CONSTANTE);
 }
 
-void Menor(Token** Pila) {
-    Relacion(Pila, 1);
+void Menor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 1, ctx);
 }
 
-void Mayor(Token** Pila) {
-    Relacion(Pila, 2);
+void Mayor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 2, ctx);
 }
 
-void MenorIgual(Token** Pila) {
-    Relacion(Pila, 3);
+void MenorIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 3, ctx);
 }
 
-void MayorIgual(Token** Pila) {
-    Relacion(Pila, 4);
+void MayorIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 4, ctx);
 }
 
-void Igual(Token** Pila) {
-    Relacion(Pila, 5);
+void Igual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 5, ctx);
 }
 
-void NoIgual(Token** Pila) {
-    Relacion(Pila, 6);
+void NoIgual(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    Relacion(Pila, 6, ctx);
 }
 
 // ============================================================================
 // Operadores lógicos binarios
 // ============================================================================
 
-void LogicosBinarios(Token** Pila, int Caso) {
-    Token* Operando2 = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void LogicosBinarios(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx) {
+    auto operando2 = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!operando2 || ctx.buzon().GetHuboError()) {
         return;
     }
-    Token* Operando1 = EntornoEjecucion_BuscaSimbolo((*Pila)->GetSig());
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(Operando2);
+    auto operando1 = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 2], ctx);
+    if (!operando1 || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (NoEsLogico(Operando1) || NoEsLogico(Operando2)) {
-        BorrarTokenSiEsVariable(Operando2);
-        BorrarTokenSiEsVariable(Operando1);
+    if (NoEsLogico(*operando1, ctx) || NoEsLogico(*operando2, ctx)) {
         return;
     }
 
-    const bool Op2 = Operando2->GetDatoLogico();
-    const bool Op1 = Operando1->GetDatoLogico();
-    BorrarTokenSiEsVariable(Operando2);
-    BorrarTokenSiEsVariable(Operando1);
+    const bool op1 = operando1->GetDatoLogico();
+    const bool op2 = operando2->GetDatoLogico();
 
-    bool Respuesta = false;
+    bool respuesta = false;
     switch (Caso) {
     case 1:
     case 2:
-        Respuesta = (Op1 && Op2);
+        respuesta = (op1 && op2);
         break;
     case 3:
     case 4:
-        Respuesta = (Op1 || Op2);
+        respuesta = (op1 || op2);
         break;
     case 5:
     case 6:
-        Respuesta = ((Op1 || Op2) && !(Op1 && Op2));
+        respuesta = ((op1 || op2) && !(op1 && op2));
         break;
     default:
-        Buzon.Error(ERROR_INDEFINIDO);
+        ctx.buzon().Error(ERROR_INDEFINIDO);
         return;
     }
 
     if (Caso % 2 == 0) {
-        Respuesta = !Respuesta;
+        respuesta = !respuesta;
     }
 
-    Token* TokenRetorno = ConsigueToken(Respuesta);
-    delete Desapila(Pila);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    Pila.pop_back();
+    Pila.pop_back();
+    Pila.emplace_back(respuesta, OPERANDO, CONSTANTE);
 }
 
-void And(Token** Pila) {
-    LogicosBinarios(Pila, 1);
+void And(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 1, ctx);
 }
 
-void Nand(Token** Pila) {
-    LogicosBinarios(Pila, 2);
+void Nand(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 2, ctx);
 }
 
-void Or(Token** Pila) {
-    LogicosBinarios(Pila, 3);
+void Or(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 3, ctx);
 }
 
-void Nor(Token** Pila) {
-    LogicosBinarios(Pila, 4);
+void Nor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 4, ctx);
 }
 
-void Xor(Token** Pila) {
-    LogicosBinarios(Pila, 5);
+void Xor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 5, ctx);
 }
 
-void Xnor(Token** Pila) {
-    LogicosBinarios(Pila, 6);
+void Xnor(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    LogicosBinarios(Pila, 6, ctx);
 }
 
 // ============================================================================
 // Operadores aritméticos y de cadena
 // ============================================================================
 
-void Sumar(Token** Pila) {
-    Token* Op2 = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void Sumar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    auto op2 = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!op2 || ctx.buzon().GetHuboError()) {
         return;
     }
-    Token* Op1 = EntornoEjecucion_BuscaSimbolo((*Pila)->GetSig());
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(Op2);
+    auto op1 = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 2], ctx);
+    if (!op1 || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (Op1->GetTipoDato() != Op2->GetTipoDato()) {
-        BorrarTokenSiEsVariable(Op2);
-        BorrarTokenSiEsVariable(Op1);
-        Buzon.Error(LOS_TIPOS_NO_COINCIDEN);
+    if (op1->GetTipoDato() != op2->GetTipoDato()) {
+        ctx.buzon().Error(LOS_TIPOS_NO_COINCIDEN);
         return;
     }
 
-    const TipoDato Tipo = Op1->GetTipoDato();
-    Token* TokenRetorno = nullptr;
-
-    switch (Tipo) {
+    switch (op1->GetTipoDato()) {
     case REAL: {
-        const dfd::Real a = static_cast<dfd::Real>(Op1->GetDatoReal());
-        const dfd::Real b = static_cast<dfd::Real>(Op2->GetDatoReal());
-        BorrarTokenSiEsVariable(Op1);
-        BorrarTokenSiEsVariable(Op2);
-
         dfd::Real resultado = 0.0;
-        if (ReportarEstadoMatematico(dfd::numeric::add(a, b, resultado))) {
+        if (ReportarEstadoMatematico(
+                dfd::numeric::add(op1->GetDatoReal(), op2->GetDatoReal(), resultado), ctx)) {
             return;
         }
-        TokenRetorno = ConsigueToken(resultado);
+        Pila.pop_back();
+        Pila.pop_back();
+        Pila.emplace_back(resultado, OPERANDO, CONSTANTE);
         break;
     }
     case STRING: {
-        const std::size_t longitud =
-            std::strlen(Op1->GetDatoStr()) + std::strlen(Op2->GetDatoStr()) + 1;
-        char* Temp = new char[longitud];
-        std::strcpy(Temp, Op1->GetDatoStr());
-        std::strcat(Temp, Op2->GetDatoStr());
-
-        BorrarTokenSiEsVariable(Op1);
-        BorrarTokenSiEsVariable(Op2);
-
-        TokenRetorno = ConsigueToken(Temp);
-        delete[] Temp;
+        std::string concat = op1->GetDatoString() + op2->GetDatoString();
+        Pila.pop_back();
+        Pila.pop_back();
+        Pila.emplace_back(std::move(concat), OPERANDO, CONSTANTE);
         break;
     }
     default:
-        BorrarTokenSiEsVariable(Op1);
-        BorrarTokenSiEsVariable(Op2);
-        Buzon.Error(OPERADOR_LOGICO_ILEGAL);
+        ctx.buzon().Error(OPERADOR_LOGICO_ILEGAL);
         return;
     }
-
-    delete Desapila(Pila);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
 }
 
-void NumericosBinarios(Token** Pila, int Caso) {
-    Token* Operando2 = EntornoEjecucion_BuscaSimbolo(*Pila);
-    if (Buzon.GetHuboError()) {
+void NumericosBinarios(dfd::TokenList& Pila, int Caso, dfd::ExecutionContext& ctx) {
+    auto operando2 = EntornoEjecucion_BuscaSimbolo(Pila.back(), ctx);
+    if (!operando2 || ctx.buzon().GetHuboError()) {
         return;
     }
-    Token* Operando1 = EntornoEjecucion_BuscaSimbolo((*Pila)->GetSig());
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(Operando2);
+    auto operando1 = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 2], ctx);
+    if (!operando1 || ctx.buzon().GetHuboError()) {
         return;
     }
-    if (NoEsReal(Operando1) || NoEsReal(Operando2)) {
-        BorrarTokenSiEsVariable(Operando1);
-        BorrarTokenSiEsVariable(Operando2);
+    if (NoEsReal(*operando1, ctx) || NoEsReal(*operando2, ctx)) {
         return;
     }
 
-    const dfd::Real op1 = static_cast<dfd::Real>(Operando1->GetDatoReal());
-    const dfd::Real op2 = static_cast<dfd::Real>(Operando2->GetDatoReal());
-    BorrarTokenSiEsVariable(Operando1);
-    BorrarTokenSiEsVariable(Operando2);
+    const dfd::Real op1 = operando1->GetDatoReal();
+    const dfd::Real op2 = operando2->GetDatoReal();
 
     dfd::Real resultado = 0.0;
     dfd::numeric::MathStatus st = dfd::numeric::MathStatus::Ok;
@@ -532,127 +487,100 @@ void NumericosBinarios(Token** Pila, int Caso) {
         break;
     }
 
-    if (ReportarEstadoMatematico(st)) {
+    if (ReportarEstadoMatematico(st, ctx)) {
         return;
     }
 
-    Token* TokenRetorno = ConsigueToken(resultado);
-    delete Desapila(Pila);
-    delete Desapila(Pila);
-    Apila(Pila, TokenRetorno);
+    Pila.pop_back();
+    Pila.pop_back();
+    Pila.emplace_back(resultado, OPERANDO, CONSTANTE);
 }
 
-void Restar(Token** Pila) {
-    NumericosBinarios(Pila, 1);
+void Restar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    NumericosBinarios(Pila, 1, ctx);
 }
 
-void Multiplicar(Token** Pila) {
-    NumericosBinarios(Pila, 2);
+void Multiplicar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    NumericosBinarios(Pila, 2, ctx);
 }
 
-void Dividir(Token** Pila) {
-    NumericosBinarios(Pila, 3);
+void Dividir(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    NumericosBinarios(Pila, 3, ctx);
 }
 
-void Modulo(Token** Pila) {
-    NumericosBinarios(Pila, 4);
+void Modulo(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    NumericosBinarios(Pila, 4, ctx);
 }
 
-void Elevar(Token** Pila) {
-    NumericosBinarios(Pila, 5);
+void Elevar(dfd::TokenList& Pila, dfd::ExecutionContext& ctx) {
+    NumericosBinarios(Pila, 5, ctx);
 }
 
-void Substring(Token** Pila, int NArgumentos) {
-    Token* YoRecorro = *Pila;
-
+void Substring(dfd::TokenList& Pila, int NArgumentos, dfd::ExecutionContext& ctx) {
     if (NArgumentos != 3) {
-        Buzon.SetIdentificadorAsociado("SUBSTRING");
-        if (NArgumentos > 3) {
-            Buzon.Error(MUCHOS_ARGUMENTOS);
-        } else {
-            Buzon.Error(POCOS_ARGUMENTOS);
-        }
+        ctx.buzon().SetIdentificadorAsociado("SUBSTRING");
+        ctx.buzon().Error(NArgumentos > 3 ? MUCHOS_ARGUMENTOS : POCOS_ARGUMENTOS);
+        return;
+    }
+    if (Pila.size() < 4) {
+        ctx.buzon().SetIdentificadorAsociado("SUBSTRING");
+        ctx.buzon().Error(ERROR_INDEFINIDO);
         return;
     }
 
-    Token* TokHasta = EntornoEjecucion_BuscaSimbolo(YoRecorro);
-    if (Buzon.GetHuboError()) {
+    auto tok_hasta = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 1], ctx);
+    if (!tok_hasta || ctx.buzon().GetHuboError()) {
         return;
     }
-    YoRecorro = YoRecorro->GetSig();
-
-    Token* TokInicio = EntornoEjecucion_BuscaSimbolo(YoRecorro);
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(TokHasta);
+    auto tok_inicio = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 2], ctx);
+    if (!tok_inicio || ctx.buzon().GetHuboError()) {
         return;
     }
-    YoRecorro = YoRecorro->GetSig();
-
-    Token* TokCadena = EntornoEjecucion_BuscaSimbolo(YoRecorro);
-    if (Buzon.GetHuboError()) {
-        BorrarTokenSiEsVariable(TokInicio);
-        BorrarTokenSiEsVariable(TokHasta);
+    auto tok_cadena = EntornoEjecucion_BuscaSimbolo(Pila[Pila.size() - 3], ctx);
+    if (!tok_cadena || ctx.buzon().GetHuboError()) {
         return;
     }
 
-    int Error = 0;
-
-    if (TokCadena->GetTipoDato() != STRING) {
-        Error = 2;
+    int error = 0;
+    if (tok_cadena->GetTipoDato() != STRING) {
+        error = 2;
     }
-    if (TokInicio->GetTipoDato() != REAL && !Error) {
-        Error = 2;
-    } else if (!Error) {
-        const dfd::Real ValorReal = static_cast<dfd::Real>(TokInicio->GetDatoReal());
-        if (!std::isfinite(ValorReal) || ValorReal < 1.0 || ValorReal > 32000.0 ||
-            std::trunc(ValorReal) != ValorReal) {
-            Error = 1;
+    if (tok_inicio->GetTipoDato() != REAL && !error) {
+        error = 2;
+    } else if (!error) {
+        const dfd::Real valor_real = tok_inicio->GetDatoReal();
+        if (!std::isfinite(valor_real) || valor_real < 1.0 || valor_real > 32000.0 ||
+            std::trunc(valor_real) != valor_real) {
+            error = 1;
         }
     }
-    if (TokHasta->GetTipoDato() != REAL && !Error) {
-        Error = 2;
-    } else if (!Error) {
-        const dfd::Real ValorReal = static_cast<dfd::Real>(TokHasta->GetDatoReal());
-        if (!std::isfinite(ValorReal) || ValorReal < 0.0 || ValorReal > 32000.0 ||
-            std::trunc(ValorReal) != ValorReal) {
-            Error = 1;
+    if (tok_hasta->GetTipoDato() != REAL && !error) {
+        error = 2;
+    } else if (!error) {
+        const dfd::Real valor_real = tok_hasta->GetDatoReal();
+        if (!std::isfinite(valor_real) || valor_real < 0.0 || valor_real > 32000.0 ||
+            std::trunc(valor_real) != valor_real) {
+            error = 1;
         }
     }
 
-    if (Error) {
-        Buzon.SetIdentificadorAsociado("SUBSTRING");
-        if (Error == 2) {
-            Buzon.Error(OPERADOR_ILEGAL);
-        } else {
-            Buzon.Error(LLAMADO_DE_FUNCION_NO_VALIDO);
-        }
-        BorrarTokenSiEsVariable(TokCadena);
-        BorrarTokenSiEsVariable(TokInicio);
-        BorrarTokenSiEsVariable(TokHasta);
+    if (error != 0) {
+        ctx.buzon().SetIdentificadorAsociado("SUBSTRING");
+        ctx.buzon().Error(error == 2 ? OPERADOR_ILEGAL : LLAMADO_DE_FUNCION_NO_VALIDO);
         return;
     }
 
-    const char* Cadena = TokCadena->GetDatoStr();
-    const int Hasta = static_cast<int>(TokHasta->GetDatoReal());
-    const int Inicio = static_cast<int>(TokInicio->GetDatoReal());
-    BorrarTokenSiEsVariable(TokInicio);
-    BorrarTokenSiEsVariable(TokHasta);
+    const std::string& cadena = tok_cadena->GetDatoString();
+    const std::size_t inicio = static_cast<std::size_t>(tok_inicio->GetDatoReal()) - 1;
+    const std::size_t hasta = static_cast<std::size_t>(tok_hasta->GetDatoReal());
 
-    const int Largo = static_cast<int>(std::strlen(Cadena));
-    int NAux = 0;
-    char* Aux = new char[static_cast<std::size_t>(Largo) + 1];
-
-    for (int Cont = Inicio - 1; (Cont < Inicio + Hasta - 1) && (Cont < Largo); ++Cont) {
-        Aux[NAux++] = Cadena[Cont];
+    std::string sub;
+    if (inicio < cadena.size()) {
+        sub = cadena.substr(inicio, hasta);
     }
-    Aux[NAux] = '\0';
 
-    Token* TokenRetorno = new Token(Aux, OPERANDO, CONSTANTE);
-    delete[] Aux;
-
-    BorrarTokenSiEsVariable(TokCadena);
     for (int i = 0; i < 4; ++i) {
-        delete Desapila(Pila);
+        Pila.pop_back();
     }
-    Apila(Pila, TokenRetorno);
+    Pila.emplace_back(std::move(sub), OPERANDO, CONSTANTE);
 }

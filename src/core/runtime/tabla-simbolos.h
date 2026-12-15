@@ -1,33 +1,41 @@
-#ifndef __TABLA__SIMBOLOS__H__
-#define __TABLA__SIMBOLOS__H__
+#ifndef FREEDFD_CORE_RUNTIME_TABLA_SIMBOLOS_H
+#define FREEDFD_CORE_RUNTIME_TABLA_SIMBOLOS_H
 
-#include <variables.h>
+#include "variables.h"
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+class ObjetoEjecucion;
+
+namespace dfd {
+class ExecutionContext;
+} // namespace dfd
 
 class Tabla {
-    // ObjetoEjecucion *Retorno;
-    Variable* Inicio;
-    Tabla* Sig;
+    ObjetoEjecucion* Retorno = nullptr;
+    std::vector<std::unique_ptr<Variable>> Variables;
 
   public:
     Tabla();
-
-    Variable* Crear(const char* Id, Token* Untoken, Variable* Vengo, unsigned* Indices, int Dim);
-    Variable* Crear(const char* Id, Variable* Vengo, bool FP);
-    Variable* Buscar(const char* Id);
-    Variable* GetInicio() { return Inicio; }
-    Token* Leer(const char* Id, unsigned* Indices, int Dim);
-    void AsignarValor(const char* Id, Token* UnToken, unsigned* Indices, int Dim);
-    /*void SetRetorno (ObjetoEjecucion * R)
-    {
-      Retorno = R;
-    }
-    ObjetoEjecucion *GetRetorno ()
-    {
-      return Retorno;
-    }*/
-    void SetSig(Tabla* UnSig) { Sig = UnSig; }
-    Tabla* GetSig() { return Sig; }
     ~Tabla();
+
+    Tabla(const Tabla&) = delete;
+    Tabla& operator=(const Tabla&) = delete;
+
+    Variable* Crear(const char* Id, const Token& UnToken, Variable* Vengo,
+                    const unsigned int* Indices, int Dim, dfd::ExecutionContext& ctx);
+    Variable* Crear(const char* Id, Variable* Vengo, bool FP, dfd::ExecutionContext& ctx);
+    Variable* Buscar(const char* Id) const;
+    const std::vector<std::unique_ptr<Variable>>& GetVariables() const { return Variables; }
+    std::optional<Token> Leer(const char* Id, const unsigned int* Indices, int Dim,
+                              dfd::ExecutionContext& ctx) const;
+    void AsignarValor(const char* Id, const Token& UnToken, const unsigned int* Indices, int Dim,
+                      dfd::ExecutionContext& ctx);
+
+    void SetRetorno(ObjetoEjecucion* R) { Retorno = R; }
+    ObjetoEjecucion* GetRetorno() const { return Retorno; }
 };
 
-#endif
+#endif // FREEDFD_CORE_RUNTIME_TABLA_SIMBOLOS_H
