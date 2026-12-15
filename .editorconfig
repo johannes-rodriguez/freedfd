@@ -5,3 +5,14 @@ charset = utf-8
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
+
+# Cabeceras de identificadores de recursos (ej. resource.h o *.rh)
+[*.rh]
+indent_style = space
+indent_size = 4
+
+# Scripts de recursos de Windows (*.rc, *.rc2, etc.)
+[*.{rc,rc2}]
+indent_style = space
+indent_size = 4
+end_of_line = crlf
